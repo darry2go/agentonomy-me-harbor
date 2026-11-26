@@ -12,6 +12,10 @@ an independently fetched ``finality.canonical_block`` identity for the
 concrete verified boundary.  A confirmation count or a plain ``finalized`` tag
 is intentionally not accepted.  Tests may use ``finality.kind == "local"``
 with an explicit verified block identity.
+
+The ME testnet adapter supplies ``finality.kind == "me_cometbft"`` for chain
+400: one observation from the EVM JSON-RPC and one rebuilt from an
+independent CometBFT node, both naming the same committed boundary block.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from eth_hash.auto import keccak
 
 UINT256_MAX = 2**256 - 1
 MONAD_TESTNET_CHAIN_ID = 10143
+ME_TESTNET_CHAIN_ID = 400
 LOCAL_TEST_CHAIN_IDS = frozenset({31337})
 
 PAYMENT_EXECUTED_TOPIC = "0x" + keccak(
@@ -268,8 +273,8 @@ def _parse_finality(
     raw = observation.get("finality")
     finality = _map(raw, field="finality")
     kind = _required(finality, "kind", "finality_kind", field="finality.kind")
-    if kind not in ("local", "monad_verified"):
-        raise _invalid("finality.kind", "must be local or monad_verified")
+    if kind not in ("local", "monad_verified", "me_cometbft"):
+        raise _invalid("finality.kind", "must be local, monad_verified or me_cometbft")
     chain_id = _quantity(
         _required(observation, "chain_id", "chainId", field="chain_id"), field="chain_id"
     )
@@ -279,6 +284,9 @@ def _parse_finality(
     elif chain_id == MONAD_TESTNET_CHAIN_ID:
         if kind != "monad_verified":
             raise _invalid("finality.kind", "Monad testnet requires monad_verified")
+    elif chain_id == ME_TESTNET_CHAIN_ID:
+        if kind != "me_cometbft":
+            raise _invalid("finality.kind", "ME testnet requires me_cometbft")
     else:
         raise _invalid("chain_id", "is unsupported")
     if finality.get("verified") is not True:
@@ -646,6 +654,7 @@ __all__ = [
     "PAYMENT_EXECUTED_TOPIC",
     "TRANSFER_TOPIC",
     "MONAD_TESTNET_CHAIN_ID",
+    "ME_TESTNET_CHAIN_ID",
     "LOCAL_TEST_CHAIN_IDS",
     "BudgetWatcherError",
     "RpcDisagreement",

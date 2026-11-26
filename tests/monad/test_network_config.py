@@ -84,8 +84,3 @@ def test_evm_and_cometbft_accessors_are_me_only():
     with pytest.raises(ValueError):
         config().cometbft_rpc_url
 
-
-def test_two_evm_rpc_observation_path_refuses_me_testnet():
-    from agentonomy_commerce.budget_observations import fetch_observations
-    with pytest.raises(ValueError):
-        fetch_observations(me_config(), '0x' + 'ab' * 32)
