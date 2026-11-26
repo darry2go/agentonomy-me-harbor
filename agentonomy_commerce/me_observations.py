@@ -26,11 +26,11 @@ from agentonomy_commerce.budget_network import RpcClient, quantity
 
 FINALITY_KIND = "me_cometbft"
 _MSG_ETHEREUM_TX = "/ethermint.evm.v1.MsgEthereumTx"
-# Field numbers of (chain_id, to, data) in each Ethermint tx data type.
+# Field numbers of (chain_id, nonce, to, value, data) in each Ethermint tx data type.
 _TX_DATA_FIELDS = {
-    "/ethermint.evm.v1.DynamicFeeTx": (1, 6, 8),
-    "/ethermint.evm.v1.AccessListTx": (1, 5, 7),
-    "/ethermint.evm.v1.LegacyTx": (None, 4, 6),
+    "/ethermint.evm.v1.DynamicFeeTx": (1, 2, 6, 7, 8),
+    "/ethermint.evm.v1.AccessListTx": (1, 2, 5, 6, 7),
+    "/ethermint.evm.v1.LegacyTx": (None, 1, 4, 5, 6),
 }
 _HASH = re.compile(r"^0x[0-9a-f]{64}$")
 _COMET_HASH = re.compile(r"^[0-9A-Fa-f]{64}$")
@@ -124,6 +124,13 @@ def _one(fields, number: int, *, required: bool = True):
     return values[0]
 
 
+def _one_varint(fields, number: int) -> int:
+    values = [value for field, value in fields if field == number]
+    if len(values) > 1 or (values and not isinstance(values[0], int)):
+        raise ValueError("invalid protobuf varint field")
+    return values[0] if values else 0
+
+
 def _unpack_any(raw: bytes) -> tuple[str, bytes]:
     fields = _fields(raw)
     return _one(fields, 1).decode("ascii"), _one(fields, 2, required=False) or b""
@@ -145,9 +152,14 @@ def decode_ethereum_tx(raw: bytes) -> dict:
         data_type, tx_data = _unpack_any(_one(msg_fields, 1))
         if data_type not in _TX_DATA_FIELDS:
             raise ValueError("unsupported Ethereum tx data type")
-        chain_field, to_field, input_field = _TX_DATA_FIELDS[data_type]
+        chain_field, nonce_field, to_field, value_field, input_field = _TX_DATA_FIELDS[data_type]
         tx_fields = _fields(tx_data)
         chain_raw = _one(tx_fields, chain_field) if chain_field else None
+        nonce = _one_varint(tx_fields, nonce_field)
+        value_raw = _one(tx_fields, value_field, required=False)
+        value = int(value_raw.decode("ascii")) if value_raw else 0
+        if value < 0:
+            raise ValueError("negative transaction value")
         to = _one(tx_fields, to_field, required=False)
         tx_input = _one(tx_fields, input_field, required=False) or b""
         tx_hash = _one(msg_fields, 3).decode("ascii").lower()
@@ -159,7 +171,8 @@ def decode_ethereum_tx(raw: bytes) -> dict:
         raise ValueError("invalid MsgEthereumTx hash")
     if to_address is None or not re.fullmatch(r"0x[0-9a-f]{40}", to_address):
         raise ValueError("MsgEthereumTx must call a contract")
-    return {"hash": tx_hash, "to": to_address, "chain_id": chain_id, "input": tx_input}
+    return {"hash": tx_hash, "to": to_address, "chain_id": chain_id, "input": tx_input,
+            "nonce": nonce, "value": value}
 
 
 # --- observation builders ---------------------------------------------------------------
@@ -214,6 +227,15 @@ def _comet_observation(config, tx_hash: str, comet, common: int):
     if not any(attr.get("key") == "ethereumTxHash" and str(attr.get("value", "")).lower() == tx_hash
                for attr in ethereum_tx):
         raise ValueError("CometBFT events do not name the transaction")
+    # The node recovers the EVM signer and reports it on the evm module's message event.
+    senders = []
+    for attrs in _attributes(events, "message"):
+        values = {attr.get("key"): attr.get("value") for attr in attrs}
+        if values.get("module") == "evm":
+            senders.append(str(values.get("sender", "")).lower())
+    if len(senders) != 1 or not re.fullmatch(r"0x[0-9a-f]{40}", senders[0]):
+        raise ValueError("CometBFT events must name exactly one EVM signer")
+    sender = senders[0]
     # Ethermint keeps code 0 for an EVM revert and only marks it ethereumTxFailed.
     succeeded = result.get("code") == 0 and not any(attr.get("key") == "ethereumTxFailed"
                                                     for attr in ethereum_tx)
@@ -235,11 +257,13 @@ def _comet_observation(config, tx_hash: str, comet, common: int):
     return {
         "source": "cometbft",
         "chain_id": hex(config.chain_id),
-        "transaction": {"hash": tx_hash, "to": decoded["to"], "input": "0x" + decoded["input"].hex(),
-                        "blockNumber": hex(height), "blockHash": block_hash,
+        "transaction": {"hash": tx_hash, "from": sender, "to": decoded["to"],
+                        "input": "0x" + decoded["input"].hex(), "value": hex(decoded["value"]),
+                        "nonce": hex(decoded["nonce"]), "blockNumber": hex(height), "blockHash": block_hash,
                         **({"chainId": hex(decoded["chain_id"])} if decoded["chain_id"] is not None else {})},
         "receipt": {"transactionHash": tx_hash, "status": "0x1" if succeeded else "0x0",
-                    "blockNumber": hex(height), "blockHash": block_hash, "to": decoded["to"], "logs": logs},
+                    "blockNumber": hex(height), "blockHash": block_hash, "from": sender,
+                    "to": decoded["to"], "logs": logs},
         "canonical_block": block_ref,
         "finality": {"kind": FINALITY_KIND, "verified": True,
                      "canonical_block": {"number": hex(common), "hash": _block_hash(comet, common)}},

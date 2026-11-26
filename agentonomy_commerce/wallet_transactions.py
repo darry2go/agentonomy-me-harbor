@@ -4,6 +4,9 @@ from agentonomy_commerce.budget_network import address, quantity
 from agentonomy_commerce.budget_observations import fetch_observations
 
 
+_FINALITY_KINDS = {'local_anvil': 'local', 'monad_testnet': 'monad_verified', 'me_testnet': 'me_cometbft'}
+
+
 class InvalidWalletTransaction(ValueError):
     """Two canonical final observations prove this hash cannot satisfy the operation."""
 
@@ -47,7 +50,7 @@ def verify_wallet_transaction(config, *, owner, tx_hash, to, data):
             or quantity(tx['blockNumber']) != block or transaction_hash(tx['blockHash']) != block_hash
             or quantity(canonical['number']) != block or transaction_hash(canonical['hash']) != block_hash
             or finality['verified'] is not True
-            or finality['kind'] != ('monad_verified' if config.mode == 'monad_testnet' else 'local')
+            or finality['kind'] != _FINALITY_KINDS[config.mode]
             or quantity(boundary['number']) < block):
             raise ValueError('wallet transaction is not independently verified')
         boundary_hash = transaction_hash(boundary['hash'])

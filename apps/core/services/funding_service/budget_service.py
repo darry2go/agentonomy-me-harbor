@@ -63,6 +63,19 @@ class BudgetBackend(Protocol):
 
 _POSITIVE_UINT = re.compile(r"^[1-9][0-9]*$")
 _BUDGET_RAIL = "budget_contract"
+_FINALITY_KINDS = {
+    "local_anvil": "local",
+    "monad_testnet": "monad_verified",
+    "me_testnet": "me_cometbft",
+}
+
+
+def expected_budget_finality_kind(mode: str) -> str:
+    """The only watcher finality kind Core accepts for a budget mode."""
+    try:
+        return _FINALITY_KINDS[mode]
+    except KeyError:
+        raise ValueError(f"unsupported budget mode: {mode}") from None
 _BUDGET_BINDING_RECORD = "budget_binding"
 _PUBLIC_BUDGET_ATTEMPT_FIELDS = (
     "tx_hash",
@@ -1129,11 +1142,7 @@ class BudgetFundingService(FundingService):
                 raise ValueError
             if evidence["two_rpc_verified"] is not True:
                 raise ValueError
-            expected_finality_kind = (
-                "monad_verified"
-                if self.budget_config.budget_mode == "monad_testnet"
-                else "local"
-            )
+            expected_finality_kind = expected_budget_finality_kind(self.budget_config.budget_mode)
             if evidence["finality_kind"] != expected_finality_kind:
                 raise ValueError
             block_number = evidence["block_number"]
@@ -1238,11 +1247,7 @@ class BudgetFundingService(FundingService):
             else:
                 require_unified_reservation(row)
                 proof = row.get("budget_revert_proof")
-                expected_finality_kind = (
-                    "monad_verified"
-                    if self.budget_config.budget_mode == "monad_testnet"
-                    else "local"
-                )
+                expected_finality_kind = expected_budget_finality_kind(self.budget_config.budget_mode)
                 if not isinstance(proof, Mapping) or proof.get("validated") is not True:
                     raise ValueError("budget unpaid terminal release requires validated revert proof")
                 if (

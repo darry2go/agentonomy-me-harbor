@@ -17,7 +17,13 @@ from shared.config import AppConfig
 
 _LOCAL_CHAIN_ID = 31337
 _MONAD_TESTNET_CHAIN_ID = 10143
-_ALLOWED_MODES = {"local_anvil", "monad_testnet"}
+_ME_TESTNET_CHAIN_ID = 400
+_MODE_CHAIN_IDS = {
+    "local_anvil": _LOCAL_CHAIN_ID,
+    "monad_testnet": _MONAD_TESTNET_CHAIN_ID,
+    "me_testnet": _ME_TESTNET_CHAIN_ID,
+}
+_ALLOWED_MODES = set(_MODE_CHAIN_IDS)
 
 
 def _clean_text(value: object, *, field_name: str) -> str:
@@ -128,7 +134,7 @@ class BudgetAppConfig(AppConfig):
 
         mode = _clean_text(self.budget_mode, field_name="budget_mode").lower()
         if mode not in _ALLOWED_MODES:
-            raise ValueError("budget_mode must be local_anvil or monad_testnet")
+            raise ValueError("budget_mode must be local_anvil, monad_testnet or me_testnet")
         self.budget_mode = mode
 
         if self.network is not None:
@@ -144,9 +150,7 @@ class BudgetAppConfig(AppConfig):
             self.budget_chain_id = self.chain_id
         if type(self.budget_chain_id) is not int:
             raise ValueError("budget_chain_id must be an integer")
-        expected_chain_id = (
-            _LOCAL_CHAIN_ID if mode == "local_anvil" else _MONAD_TESTNET_CHAIN_ID
-        )
+        expected_chain_id = _MODE_CHAIN_IDS[mode]
         if self.budget_chain_id != expected_chain_id or network_chain_id != expected_chain_id:
             raise ValueError("budget mode, network and chain id must agree")
 
@@ -159,6 +163,10 @@ class BudgetAppConfig(AppConfig):
         self.budget_rpc_url = urls[0] if urls else ""
         if mode == "monad_testnet" and len(urls) < 1:
             raise ValueError("monad_testnet requires an explicit RPC URL")
+        # ME pairs its EVM JSON-RPC (first, used for reads) with an independent
+        # CometBFT RPC (second, used only to cross-check settlement evidence).
+        if mode == "me_testnet" and len(urls) != 2:
+            raise ValueError("me_testnet requires exactly an EVM RPC URL and a CometBFT RPC URL")
 
         if self.token_address is not None:
             self.budget_token_address = self.token_address

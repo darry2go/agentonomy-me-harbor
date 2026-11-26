@@ -87,8 +87,9 @@ def _any(type_url: str, value: bytes) -> bytes:
 
 
 def _tx_bytes(*, to: str = EXECUTOR, data: str = CALLDATA, tx_hash: str = TX_HASH,
-              chain_id: str = "400", messages: int = 1) -> bytes:
-    inner = (_field(1, chain_id.encode()) + _field(6, to.encode())
+              chain_id: str = "400", messages: int = 1, nonce: int = 5, value: str = "0") -> bytes:
+    inner = (_field(1, chain_id.encode()) + _varint(2 << 3) + _varint(nonce)
+             + _field(6, to.encode()) + _field(7, value.encode())
              + _field(8, bytes.fromhex(data[2:])))
     msg = _field(1, _any("/ethermint.evm.v1.DynamicFeeTx", inner)) + _field(3, tx_hash.encode())
     body = b"".join(_field(1, _any("/ethermint.evm.v1.MsgEthereumTx", msg)) for _ in range(messages))
@@ -121,7 +122,8 @@ class FakeEvm:
             return self._block(self.finalized if tag == "finalized" else int(tag, 16))
         if method == "eth_getTransactionByHash":
             return dict(hash=TX_HASH, to=EXECUTOR, input=CALLDATA, blockNumber=hex(HEIGHT),
-                        blockHash=self.block_hash, chainId=hex(CHAIN_ID))
+                        blockHash=self.block_hash, chainId=hex(CHAIN_ID), **{"from": OWNER},
+                        value="0x0", nonce="0x5")
         if method == "eth_getTransactionReceipt":
             if not self.receipt:
                 return None
@@ -129,13 +131,14 @@ class FakeEvm:
                          transactionHash=TX_HASH, blockHash=self.block_hash, blockNumber=hex(HEIGHT),
                          logIndex=hex(log["logIndex"]), removed=False) for log in self.logs]
             return dict(transactionHash=TX_HASH, status=self.status, blockNumber=hex(HEIGHT),
-                        blockHash=self.block_hash, to=EXECUTOR, logs=logs)
+                        blockHash=self.block_hash, to=EXECUTOR, logs=logs, **{"from": OWNER})
         raise AssertionError(method)
 
 
 class FakeComet:
     def __init__(self, *, latest=HEIGHT + 1, found=True, code=0, failed=False, canonical=True,
-                 block_hash=BLOCK_HASH, tx=None, logs=None, matches=1, log_block_hash=None):
+                 block_hash=BLOCK_HASH, tx=None, logs=None, matches=1, log_block_hash=None,
+                 senders=(OWNER,)):
         self.latest = latest
         self.found = found
         self.code = code
@@ -146,6 +149,7 @@ class FakeComet:
         self.logs = _logs() if logs is None else logs
         self.matches = matches
         self.log_block_hash = block_hash if log_block_hash is None else log_block_hash
+        self.senders = senders
 
     def _hash(self, height):
         digest = self.block_hash if height == HEIGHT else "0x" + format(height, "064x")
@@ -180,6 +184,12 @@ class FakeComet:
             entry = {"hash": "AB" * 32, "height": str(HEIGHT), "index": 0,
                      "tx": base64.b64encode(self.tx).decode(),
                      "tx_result": {"code": self.code, "events": [
+                         {"type": "message", "attributes": [
+                             {"key": "sender", "value": "me1notanevmaddress"}]},
+                         *[{"type": "message", "attributes": [
+                             {"key": "module", "value": "evm"},
+                             {"key": "sender", "value": sender.upper().replace("0X", "0x")},
+                             {"key": "txType", "value": "2"}]} for sender in self.senders],
                          {"type": "ethereum_tx", "attributes": ethereum_tx},
                          {"type": "tx_log", "attributes": tx_logs}]}}
             return {"txs": [entry] * self.matches, "total_count": str(self.matches)}
@@ -313,3 +323,41 @@ def test_watcher_binds_me_cometbft_finality_to_chain_400():
         observation["transaction"]["chainId"] = hex(10143)
         with pytest.raises(BudgetWatcherError):
             verify_payment(_expected(10143), observation, observation)
+
+
+# --- wallet transactions (approve / revoke) use the same ME evidence ---------------------
+
+def test_cometbft_observation_carries_sender_value_and_nonce():
+    second = _fetch()[1]
+    assert second["transaction"]["from"] == OWNER
+    assert second["receipt"]["from"] == OWNER
+    assert (second["transaction"]["value"], second["transaction"]["nonce"]) == ("0x0", "0x5")
+
+
+def _verify_wallet(monkeypatch, comet):
+    from agentonomy_commerce import wallet_transactions
+    pair = _fetch(comet=comet)
+    monkeypatch.setattr(wallet_transactions, "fetch_observations", lambda *a: pair)
+    return wallet_transactions.verify_wallet_transaction(
+        _config(), owner=OWNER, tx_hash=TX_HASH, to=EXECUTOR, data=CALLDATA)
+
+
+def test_wallet_transaction_verifies_with_me_cometbft_finality(monkeypatch):
+    proof = _verify_wallet(monkeypatch, FakeComet())
+    assert proof["finality_kind"] == "me_cometbft"
+    assert (proof["owner"], proof["nonce"], proof["chain_id"]) == (OWNER, 5, CHAIN_ID)
+
+
+@pytest.mark.parametrize("comet", [
+    FakeComet(senders=("0x" + "56" * 20,)),
+    FakeComet(tx=_tx_bytes(nonce=6)),
+])
+def test_wallet_transaction_rejects_sources_that_disagree(monkeypatch, comet):
+    with pytest.raises(ValueError):
+        _verify_wallet(monkeypatch, comet)
+
+
+@pytest.mark.parametrize("comet", [FakeComet(senders=()), FakeComet(senders=(OWNER, OWNER))])
+def test_cometbft_sender_must_be_one_evm_signer(comet):
+    with pytest.raises(ValueError):
+        _fetch(comet=comet)
