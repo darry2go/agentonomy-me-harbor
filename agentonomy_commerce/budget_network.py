@@ -1,4 +1,4 @@
-"""Explicit local/Monad testnet network boundary. No implicit production defaults."""
+"""Explicit local/Monad/ME testnet network boundary. No implicit production defaults."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -41,6 +41,25 @@ def rpc_url(value: str, *, local: bool) -> str:
     return value.rstrip("/")
 
 
+def _me_evm_rpc_url(value: str) -> str:
+    """ME testnet publishes its EVM JSON-RPC only over plain HTTP.
+
+    Accepted for ``me_testnet`` alone: settlement is never trusted from this
+    endpoint by itself, it must agree with the independent HTTPS CometBFT node.
+    """
+    if not isinstance(value, str):
+        raise ValueError("RPC URL required")
+    url = urlsplit(value)
+    if url.scheme not in {"http", "https"}:
+        raise ValueError("ME EVM RPC must use HTTP(S)")
+    if url.username or url.password or url.query or url.fragment or not url.hostname:
+        raise ValueError("RPC URL cannot contain credentials, query or fragment")
+    return value.rstrip("/")
+
+
+_CHAIN_IDS = {"local_anvil": 31337, "monad_testnet": 10143, "me_testnet": 400}
+
+
 @dataclass(frozen=True)
 class NetworkConfig:
     mode: str
@@ -54,9 +73,9 @@ class NetworkConfig:
     max_gas_price_wei: int = 500_000_000_000
 
     def __post_init__(self):
-        if self.mode not in {"local_anvil", "monad_testnet"}:
-            raise ValueError("mode must explicitly select local_anvil or monad_testnet")
-        expected = 31337 if self.mode == "local_anvil" else 10143
+        if self.mode not in _CHAIN_IDS:
+            raise ValueError("mode must explicitly select local_anvil, monad_testnet or me_testnet")
+        expected = _CHAIN_IDS[self.mode]
         if type(self.chain_id) is not int or self.chain_id != expected:
             raise ValueError("chain ID does not match selected test environment")
         if type(self.token_decimals) is not int or self.token_decimals != 6:
@@ -71,14 +90,30 @@ class NetworkConfig:
             raise ValueError("token and executor must differ")
         if not isinstance(self.rpc_urls, (tuple, list)) or len(self.rpc_urls) != 2:
             raise ValueError("exactly two RPC observations are required")
-        urls = tuple(rpc_url(url, local=self.mode == "local_anvil") for url in self.rpc_urls)
-        if self.mode == "monad_testnet" and urlsplit(urls[0]).hostname == urlsplit(urls[1]).hostname:
+        if self.mode == "me_testnet":
+            # (EVM JSON-RPC, CometBFT RPC): two protocols on two independent hosts.
+            urls = (_me_evm_rpc_url(self.rpc_urls[0]), rpc_url(self.rpc_urls[1], local=False))
+        else:
+            urls = tuple(rpc_url(url, local=self.mode == "local_anvil") for url in self.rpc_urls)
+        if self.mode != "local_anvil" and urlsplit(urls[0]).hostname == urlsplit(urls[1]).hostname:
             raise ValueError("public testnet requires independently operated RPC hosts")
         object.__setattr__(self, "rpc_urls", urls)
 
     @property
     def network(self) -> str:
         return f"eip155:{self.chain_id}"
+
+    @property
+    def evm_rpc_url(self) -> str:
+        if self.mode != "me_testnet":
+            raise ValueError("evm_rpc_url is defined only for me_testnet")
+        return self.rpc_urls[0]
+
+    @property
+    def cometbft_rpc_url(self) -> str:
+        if self.mode != "me_testnet":
+            raise ValueError("cometbft_rpc_url is defined only for me_testnet")
+        return self.rpc_urls[1]
 
 
 def verified_boundary(config: NetworkConfig, finalized_height: int) -> int:
@@ -87,6 +122,7 @@ def verified_boundary(config: NetworkConfig, finalized_height: int) -> int:
     Source: docs.monad.xyz/monad-arch/consensus/block-states, checked 2026-10-03.
     This versioned rule must be rechecked before public deployment after upgrades.
     Local Anvil has synchronous execution and is explicitly a different mode.
+    ME testnet runs CometBFT, whose committed blocks are final (no delay).
     """
     delay = 3 if config.mode == "monad_testnet" else 0
     if type(finalized_height) is not int or finalized_height < delay:

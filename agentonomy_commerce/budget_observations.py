@@ -3,6 +3,9 @@ from agentonomy_commerce.budget_network import RpcClient, quantity, verified_bou
 
 
 def fetch_observations(config, tx_hash):
+    if config.mode == 'me_testnet':
+        # ME pairs one EVM RPC with a CometBFT RPC; it must not be read as two EVM RPCs.
+        raise ValueError('me_testnet requires the EVM + CometBFT observation path')
     clients = [RpcClient(url) for url in config.rpc_urls]
     boundaries = []
     for client in clients:
