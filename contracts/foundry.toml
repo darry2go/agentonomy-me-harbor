@@ -7,3 +7,10 @@ optimizer = true
 optimizer_runs = 200
 ffi = false
 bytecode_hash = "none"
+
+# ME testnet (chain 400) runs a pre-Shanghai EVM: no PUSH0, TLOAD/TSTORE or MCOPY.
+# Separate build output so ME artifacts never overwrite the default (Monad) build.
+[profile.me]
+evm_version = "paris"
+out = "out-me"
+cache_path = "cache-me"

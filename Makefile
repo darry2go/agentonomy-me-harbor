@@ -63,6 +63,7 @@ test-go:
 
 test-contracts:
 	cd contracts && forge fmt --check && forge test -vvv
+	cd contracts && FOUNDRY_PROFILE=me forge test --match-path test/DeployAgentonomyMeTestnet.t.sol
 
 install-node:
 	$(PYTHON) scripts/install_clink_node.py --profile personal

@@ -25,3 +25,5 @@ contracts/broadcast/
 .gitnexus/
 .runtime/
 .artifacts/
+contracts/out-me/
+contracts/cache-me/
