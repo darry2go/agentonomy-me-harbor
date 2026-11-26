@@ -2,6 +2,8 @@
 
 起草日期：2026-11-26 · 状态：草案，尚未实施
 
+> 第一周可行性验证已完成，结果和对本方案的调整见 [feasibility-20261126.md](feasibility-20261126.md)。要点：ME 部署必须用 `paris` 编译；`AgentonomyFaucetUSD` 不能部署到 ME；P0-3 方案 A 可行。
+
 ## 1. 目标与结论
 
 在 **2026-12-21 15:59 UTC**（北京时间 23:59）之前，把 ME Network 测试网接入 Agentonomy，作为**结算层和身份层**参赛。报 **“AI 与信任基础设施”赛道**。
@@ -40,7 +42,7 @@
 | Cosmos REST / RPC / gRPC | `:1317` / `:26657` / `:9090`，主机同上 |
 | HTTPS beta 节点 | `https://beta-hub-26657.explorer-testnet.me`，另有 1317 和 9090 对应的主机 |
 | 浏览器 | https://explorer.mec.me |
-| 原生代币 | MEC，最小单位 `umec`，1 MEC = 10^6 umec。地址前缀 `me1` |
+| 原生代币 | MEC，最小单位 `umec`，**1 MEC = 10^8 umec**（链上 denom metadata 的 exponent 是 8，2026-11-26 核实）。EVM 里 1 umec = 10^10 wei，所以 EVM 余额按 18 位小数显示的正好是 MEC。地址前缀 `me1` |
 | 稳定币 | **测试网上没有 USDT 或 USDC**，需要自己部署测试代币 |
 | `finalized` 区块标签 | 支持（2026-11-26 核实）。CometBFT 是即时终局 |
 
