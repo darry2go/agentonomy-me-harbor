@@ -1,0 +1,13 @@
+{
+  "mode": "me_testnet",
+  "chain_id": 400,
+  "rpc_urls": ["http://118.175.0.249:8545", "https://beta-hub-26657.explorer-testnet.me"],
+  "token": "0x5e09f6c1a0685ad3d12cb63da0820b56f8e72ac5",
+  "executor": "0x472876fb8ea26f58745302426fbb9b6aeb9b5afc",
+  "payee": "",
+  "token_code_hash": "0x805d4b01e6a9b3ecb6b6595592697735267de5d66b912f2f3a11d015272e838a",
+  "executor_code_hash": "0x0c5b4c238eb689754f4c8f0364444ba808c019dc11343e16740943302cefb9ea",
+  "token_decimals": 6,
+  "gas_limit": 500000,
+  "max_gas_price_wei": 500000000000
+}
