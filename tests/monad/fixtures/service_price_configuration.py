@@ -166,7 +166,7 @@ def _canary_status(state_dir: Path, amount_atomic: int):
     scope = SimpleNamespace(network=network, owner="0x" + "44" * 20)
     if amount_atomic != 300000:
         scope.service_amount_atomic = amount_atomic
-    public_canary_module.validate_bootstrap = lambda _bootstrap: scope
+    public_canary_module.validate_bootstrap = lambda _bootstrap, **_modes: scope
 
     canary = PublicCanary(
         state_dir,

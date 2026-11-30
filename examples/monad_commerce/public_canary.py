@@ -13,7 +13,7 @@ from agentonomy_commerce.wallet_transactions import InvalidWalletTransaction, ve
 from examples.commerce.core_persistence import StateLock, _atomic_write_json
 from examples.commerce.node import MarketplaceBridge
 from examples.monad_commerce.public_bridge import PublicCoreBridge
-from examples.monad_commerce.public_worker import validate_bootstrap
+from examples.monad_commerce.public_worker import PUBLIC_MODES, validate_bootstrap
 from scripts.monad.preflight import inspect_configuration
 from agentonomy_commerce.service_pricing import atomic_price_terms
 
@@ -26,7 +26,7 @@ class PublicCanary:
         self.bootstrap = {'deployment': {k: v for k, v in self.manifest.items()
                                          if k not in {'token_code_hash', 'executor_code_hash'}},
                           'signer_configuration': configuration['signer_configuration']}
-        scope = validate_bootstrap(self.bootstrap)
+        scope = validate_bootstrap(self.bootstrap, modes=PUBLIC_MODES)
         self.network, self.owner = scope.network, scope.owner
         self._service_payment_terms = atomic_price_terms(
             getattr(scope, "service_amount_atomic", 300000)
@@ -40,7 +40,7 @@ class PublicCanary:
             report = inspect_configuration(self.manifest, rpc_check=True)
             if report['status'] != 'deployed_configuration_verified':
                 raise ValueError('deployed code hash verification required')
-            for url in self.network.rpc_urls:
+            for url in self.network.json_rpc_urls:
                 rpc = RpcClient(url)
                 rpc.check_chain(self.network.chain_id)
                 if rpc.call('eth_getCode', [self.owner, 'latest']) != '0x':
@@ -134,7 +134,7 @@ class PublicCanary:
 
     def _wallet_transaction(self, to, data):
         prices = []
-        for url in self.network.rpc_urls:
+        for url in self.network.json_rpc_urls:
             rpc = RpcClient(url)
             rpc.check_chain(self.network.chain_id)
             prices.append(quantity(rpc.call('eth_gasPrice', [])))

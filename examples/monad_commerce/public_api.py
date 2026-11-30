@@ -59,7 +59,7 @@ def create_app(*, origin='http://127.0.0.1:8091', runtime_factory):
             app.state.runtime = runtime
             yield
 
-    app = FastAPI(title='Agentonomy Monad wallet acceptance', lifespan=lifespan,
+    app = FastAPI(title='Agentonomy testnet wallet acceptance', lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware('http')

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agentonomy · Monad Testnet 钱包授权</title>
+  <title>Agentonomy · 测试网钱包授权</title>
   <link rel="stylesheet" href="/app.css">
   <script defer src="/app.js"></script>
 </head>
 <body>
   <header>
     <a href="/">Agentonomy <span>Commerce</span></a>
-    <span class="mode">Monad Testnet · 10143</span>
+    <span class="mode" id="network-label">读取网络中</span>
   </header>
 
   <main>
@@ -18,10 +18,10 @@
       <p class="eyebrow">外部钱包授权 · 明确点击每一步</p>
       <h1>你的钱包，<br>你的预算边界。</h1>
       <p>使用 OKX 注入钱包签名身份、业务预算和有限的 TestUSD allowance，再购买一份 CSV 对账报告。</p>
-      <p class="note">Monad Testnet 公共测试网 · TestUSD 六位精度 · 测试资产无货币价值 (no monetary value)。签名由 OKX 钱包完成；页面不会索要或保存私钥、助记词。</p>
+      <p class="note">公共测试网（链 ID 见右上角）· TestUSD 六位精度 · 测试资产无货币价值 (no monetary value)。签名由 OKX 钱包完成；页面不会索要或保存私钥、助记词。</p>
       <div class="wallet-actions">
         <button id="connect">连接 OKX 钱包</button>
-        <button id="switch-network" class="quiet">切换／添加 Monad Testnet</button>
+        <button id="switch-network" class="quiet">切换／添加测试网</button>
       </div>
       <p id="wallet-help" class="note">请使用安装 OKX 扩展的浏览器打开此 localhost 页面。</p>
     </section>
@@ -102,7 +102,7 @@
     </section>
 
     <footer>
-      这是 Monad Testnet 的真实钱包授权流程，TestUSD 没有货币价值。所有签名和交易均需明确点击；钱包拒绝、账户变化或网络变化不会自动继续下一步。
+      这是公共测试网上的真实钱包授权流程，TestUSD 没有货币价值。所有签名和交易均需明确点击；钱包拒绝、账户变化或网络变化不会自动继续下一步。
     </footer>
   </main>
 </body>

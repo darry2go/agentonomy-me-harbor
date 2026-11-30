@@ -1,4 +1,4 @@
-"""External-wallet Core composition for the Monad TestUSD rail.
+"""External-wallet Core composition for the Monad / ME testnet TestUSD rail.
 
 This adapter owns only the composition boundary.  Wallet identity, signed
 business grants, allowance evidence, budget binding, policy and funding remain
@@ -80,6 +80,8 @@ from agentonomy_commerce.service_pricing import format_token_amount  # noqa: E40
 PUBLIC_MODE = "monad_testnet"
 LOCAL_MODE = "local_anvil"
 PUBLIC_CHAIN_ID = 10143
+# Public testnets this Core composition settles on, each pinned to its chain.
+PUBLIC_CHAIN_IDS = {PUBLIC_MODE: PUBLIC_CHAIN_ID, "me_testnet": 400}
 LOCAL_CHAIN_ID = 31337
 TOTAL_AMOUNT_ATOMIC = 1_000_000
 PER_PAYMENT_AMOUNT_ATOMIC = 500_000
@@ -384,9 +386,9 @@ class ExternalWalletCore(CoreRuntime):
         )
         if network.mode == LOCAL_MODE and not allow_local:
             raise ValueError("local_anvil requires explicit Python allow_local opt-in")
-        if network.mode == PUBLIC_MODE and network.chain_id != PUBLIC_CHAIN_ID:
-            raise ValueError("public Core requires Monad testnet chain 10143")
-        if network.mode not in {PUBLIC_MODE, LOCAL_MODE}:
+        if network.mode in PUBLIC_CHAIN_IDS and network.chain_id != PUBLIC_CHAIN_IDS[network.mode]:
+            raise ValueError("public Core requires Monad chain 10143 or ME chain 400")
+        if network.mode not in {*PUBLIC_CHAIN_IDS, LOCAL_MODE}:
             raise ValueError("unsupported public Core network mode")
         owner = address(bootstrap["owner"])
         execution_signer = address(bootstrap["execution_signer"])

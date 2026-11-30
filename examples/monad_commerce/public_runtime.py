@@ -4,6 +4,9 @@ from examples.monad_commerce.runtime import BudgetCommerceRuntime
 from examples.monad_commerce.public_bridge import PublicCoreBridge
 
 
+_SETTLEMENT_MODES = {'eip155:10143': 'monad_testnet', 'eip155:400': 'me_testnet', 'eip155:31337': 'local_anvil'}
+
+
 class PublicCommerceRuntime(BudgetCommerceRuntime):
     def __init__(self, state_dir, merchant_port, bootstrap):
         self._configure_service_price(bootstrap)
@@ -92,9 +95,13 @@ class PublicCommerceRuntime(BudgetCommerceRuntime):
 
     def _register_catalog(self):
         provider, offerings = super()._register_catalog()
-        provider.metadata['settlement_mode'] = 'monad_testnet'
+        # Label the catalog from the eip155 network Core's snapshot configured.
+        mode = _SETTLEMENT_MODES.get(self._network)
+        if mode is None:
+            raise ValueError('public catalog requires a Monad, ME or local Anvil settlement network')
+        provider.metadata['settlement_mode'] = mode
         self.repository.upsert_provider(provider)
         for offering in offerings:
-            offering.metadata['settlement_mode'] = 'monad_testnet'
+            offering.metadata['settlement_mode'] = mode
             self.repository.upsert_offering(offering)
         return provider, offerings

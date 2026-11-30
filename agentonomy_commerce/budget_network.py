@@ -115,6 +115,11 @@ class NetworkConfig:
             raise ValueError("cometbft_rpc_url is defined only for me_testnet")
         return self.rpc_urls[1]
 
+    @property
+    def json_rpc_urls(self) -> tuple[str, ...]:
+        """Endpoints that speak EVM JSON-RPC; ME's second URL is CometBFT, not EVM."""
+        return (self.evm_rpc_url,) if self.mode == "me_testnet" else self.rpc_urls
+
 
 def verified_boundary(config: NetworkConfig, finalized_height: int) -> int:
     """Monad Verified = finalized - execution delay (currently three blocks).

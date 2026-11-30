@@ -207,13 +207,16 @@ def test_public_wallet_static_files_have_real_testnet_copy_and_no_secret_storage
     css = (root / "app.css").read_text()
     js = UI_SOURCE.read_text()
 
-    assert "Monad Testnet" in html
+    # The network name is rendered from the server's configured chain (Monad or ME).
+    assert "公共测试网" in html and 'id="network-label"' in html
+    assert "Monad Testnet" in js and "ME Testnet" in js
     assert "no monetary value" in html
     assert "localStorage" not in js
     assert "private key" not in html.lower()
     assert "innerHTML" not in js
     assert "eth_sendRawTransaction" not in js
     assert "https://testnet.monadexplorer.com/tx/" in js
+    assert "https://www.explorer-testnet.me/en-US/transactions/" in js
     assert "app.css" in html and "app.js" in html
     assert "@media" in css
 

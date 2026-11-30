@@ -1,8 +1,6 @@
 (() => {
   "use strict";
 
-  const CHAIN_ID = 10143;
-  const CHAIN_HEX = "0x279f";
   const TOKEN_DECIMALS = 6;
   const SUPPLY_ATOMIC = 1000000;
   const PER_PAYMENT_ATOMIC = 500000;
@@ -15,13 +13,32 @@
   const EIP712_DOMAIN_VERSION = "1";
   const APPROVE_SELECTOR = "095ea7b3";
   const REVOKE_SELECTOR = "b75c7dc6";
-  const EXPLORER_TX = "https://testnet.monadexplorer.com/tx/";
-  const NETWORK = {
-    chainId: CHAIN_HEX,
-    chainName: "Monad Testnet",
-    nativeCurrency: {name: "MON", symbol: "MON", decimals: 18},
-    rpcUrls: ["https://testnet-rpc.monad.xyz"],
-    blockExplorerUrls: ["https://testnet.monadexplorer.com"],
+  // The page follows the chain the operator server is configured for; anything
+  // else is refused. ME's only public EVM RPC is plain HTTP; Core trusts its
+  // settlement only after an independent HTTPS CometBFT node agrees.
+  const NETWORKS = {
+    10143: {
+      label: "Monad Testnet",
+      explorerTx: "https://testnet.monadexplorer.com/tx/",
+      params: {
+        chainId: "0x279f",
+        chainName: "Monad Testnet",
+        nativeCurrency: {name: "MON", symbol: "MON", decimals: 18},
+        rpcUrls: ["https://testnet-rpc.monad.xyz"],
+        blockExplorerUrls: ["https://testnet.monadexplorer.com"],
+      },
+    },
+    400: {
+      label: "ME Testnet",
+      explorerTx: "https://www.explorer-testnet.me/en-US/transactions/",
+      params: {
+        chainId: "0x190",
+        chainName: "ME Testnet",
+        nativeCurrency: {name: "MEC", symbol: "MEC", decimals: 18},
+        rpcUrls: ["http://118.175.0.249:8545"],
+        blockExplorerUrls: ["https://www.explorer-testnet.me"],
+      },
+    },
   };
 
   const state = {
@@ -74,6 +91,20 @@
     if (typeof value === "string" && /^[0-9]+$/.test(value)) return Number.parseInt(value, 10);
     return null;
   }
+  function networkFor(chainId) {
+    const id = parseChainId(chainId);
+    if (!Object.prototype.hasOwnProperty.call(NETWORKS, id)) throw new Error("unsupported chain");
+    return {id, hex: NETWORKS[id].params.chainId, ...NETWORKS[id]};
+  }
+
+  function activeNetwork() {
+    return networkFor(statusData().chain_id);
+  }
+
+  function networkLabel() {
+    try { return activeNetwork().label; } catch (_) { return "目标测试网"; }
+  }
+
 
   function quantity(value, field) {
     if (typeof value !== "string" || !/^0x(?:0|[1-9a-fA-F][0-9a-fA-F]*)$/.test(value)) {
@@ -96,7 +127,8 @@
       !transactionHash ||
       value.verified !== true ||
       value.status !== "verified" ||
-      parseChainId(value.chain_id) !== CHAIN_ID ||
+      !state.status ||
+      parseChainId(value.chain_id) !== parseChainId(state.status.chain_id) ||
       value.receipt_status !== 1 ||
       value.two_rpc_verified !== true ||
       String(value.amount_atomic) !== "300000" ||
@@ -109,9 +141,10 @@
   function purchaseSettlementSummary() {
     if (!state.purchaseSettlement) return null;
     const note = state.purchaseServiceMode === "local_anvil"
-      ? "；报告含历史环境标签，实际付款以已复验的 Monad Testnet 回执为准"
+      ? `；报告含历史环境标签，实际付款以已复验的 ${networkLabel()} 回执为准`
       : "";
-    return `付款已复验 · Monad Testnet ${CHAIN_ID} · 0.30 TestUSD · 付款交易 ${state.purchaseSettlement.transaction_hash}${note}`;
+    const network = activeNetwork();
+    return `付款已复验 · ${network.label} ${network.id} · 0.30 TestUSD · 付款交易 ${state.purchaseSettlement.transaction_hash}${note}`;
   }
 
   function provider() {
@@ -123,7 +156,7 @@
 
   function friendlyError(error) {
     if (error && error.code === 4001) return "用户已取消，当前步骤未改变。";
-    if (error && error.code === 4902) return "钱包尚未添加 Monad Testnet，请点击“切换／添加网络”。";
+    if (error && error.code === 4902) return `钱包尚未添加 ${networkLabel()}，请点击“切换／添加网络”。`;
     if (error && error.status === 404) return "当前记录不存在，请保留原订单引用后重试。";
     if (error && error.status === 409) return "链上状态仍在确认，请稍后重试相同验证。";
     return "操作未完成，请检查钱包连接和当前阶段后重试。";
@@ -297,8 +330,9 @@
       state.account = connected;
       throw new Error("wrong wallet");
     }
+    const network = activeNetwork();
     const chain = await providerRequest("eth_chainId");
-    if (parseChainId(chain) !== CHAIN_ID) {
+    if (parseChainId(chain) !== network.id) {
       state.connected = false;
       state.account = connected;
       state.chainId = chain;
@@ -306,9 +340,9 @@
     }
     state.connected = true;
     state.account = connected;
-    state.chainId = CHAIN_HEX;
+    state.chainId = network.hex;
     render();
-    return {owner: configuredOwner, chainId: CHAIN_ID};
+    return {owner: configuredOwner, chainId: network.id};
   }
 
   async function connect() {
@@ -325,7 +359,7 @@
       return true;
     } catch (error) {
       state.connected = false;
-      setMessage(error && error.code === 4001 ? "用户已取消，当前步骤未改变。" : "钱包账户或网络不符合当前 Monad Testnet 配置。");
+      setMessage(error && error.code === 4001 ? "用户已取消，当前步骤未改变。" : `钱包账户或网络不符合当前 ${networkLabel()} 配置。`);
       render();
       return false;
     }
@@ -334,11 +368,13 @@
   async function switchNetwork() {
     try {
       bindProvider(provider());
+      if (!state.status) await refreshStatus();
+      const network = activeNetwork();
       try {
-        await providerRequest("wallet_switchEthereumChain", [{chainId: CHAIN_HEX}]);
+        await providerRequest("wallet_switchEthereumChain", [{chainId: network.hex}]);
       } catch (error) {
         if (!error || error.code !== 4902) throw error;
-        await providerRequest("wallet_addEthereumChain", [NETWORK]);
+        await providerRequest("wallet_addEthereumChain", [network.params]);
       }
       setMessage("网络已切换，请重新连接钱包以继续。");
       state.connected = false;
@@ -498,7 +534,7 @@
       throw new Error("typed configuration invalid");
     }
     if (domain.name !== EIP712_DOMAIN_NAME || domain.version !== EIP712_DOMAIN_VERSION
-        || parseChainId(domain.chainId) !== CHAIN_ID) throw new Error("typed domain invalid");
+        || parseChainId(domain.chainId) !== networkFor(expected.chain_id).id) throw new Error("typed domain invalid");
     if (normalizeAddress(domain.verifyingContract) !== expectedExecutor) {
       throw new Error("typed executor invalid");
     }
@@ -583,7 +619,8 @@
     if (!expectedOwner || !expectedToken || !normalizeAddress(expected.executor)) throw new Error("allowance configuration invalid");
     if (normalizeAddress(tx.from) !== expectedOwner) throw new Error("allowance owner invalid");
     if (normalizeAddress(tx.to) !== expectedToken) throw new Error("allowance token invalid");
-    if (parseChainId(tx.chainId) !== CHAIN_ID) throw new Error("allowance chain invalid");
+    const network = networkFor(expected.chain_id);
+    if (parseChainId(tx.chainId) !== network.id) throw new Error("allowance chain invalid");
     if (typeof tx.value !== "string" || !/^0x0$/.test(tx.value.toLowerCase())) throw new Error("allowance value invalid");
     if (typeof tx.data !== "string" || tx.data.toLowerCase() !== approvalData(expected.executor)) throw new Error("allowance data invalid");
     const gas = boundedQuantity(tx.gas, "gas", MAX_TX_GAS);
@@ -593,7 +630,7 @@
       to: expectedToken,
       value: "0x0",
       data: approvalData(expected.executor),
-      chainId: CHAIN_HEX,
+      chainId: network.hex,
       gas,
       gasPrice,
     };
@@ -780,11 +817,12 @@
     if (!expectedOwner || !expectedExecutor) throw new Error("revoke configuration invalid");
     if (normalizeAddress(tx.from) !== expectedOwner) throw new Error("revoke owner invalid");
     if (normalizeAddress(tx.to) !== expectedExecutor) throw new Error("revoke executor invalid");
-    if (parseChainId(tx.chainId) !== CHAIN_ID) throw new Error("revoke chain invalid");
+    const network = networkFor(expected.chain_id);
+    if (parseChainId(tx.chainId) !== network.id) throw new Error("revoke chain invalid");
     if (typeof tx.value !== "string" || tx.value.toLowerCase() !== "0x0") throw new Error("revoke value invalid");
     const data = revokeData(normalizedGrantId);
     if (typeof tx.data !== "string" || tx.data.toLowerCase() !== data) throw new Error("revoke data invalid");
-    return {from: expectedOwner, to: expectedExecutor, value: "0x0", data, chainId: CHAIN_HEX,
+    return {from: expectedOwner, to: expectedExecutor, value: "0x0", data, chainId: network.hex,
       gas: boundedQuantity(tx.gas, "gas", MAX_TX_GAS),
       gasPrice: boundedQuantity(tx.gasPrice, "gasPrice", MAX_GAS_PRICE_WEI)};
   }
@@ -893,9 +931,9 @@
   function addTxLink(id, value) {
     const txHash = hash(value);
     const node = $(id);
-    if (!node || !txHash) return;
+    if (!node || !txHash || !state.status) return;
     const link = document.createElement("a");
-    link.href = `${EXPLORER_TX}${txHash}`;
+    link.href = `${activeNetwork().explorerTx}${txHash}`;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = txHash;
@@ -907,6 +945,7 @@
     if (current) {
       text("owner", current.owner);
       text("chain", current.chain_id);
+      text("network-label", `${networkLabel()} · ${current.chain_id}`);
       text("mode", current.mode);
       text("token", current.token);
       text("executor", current.executor);

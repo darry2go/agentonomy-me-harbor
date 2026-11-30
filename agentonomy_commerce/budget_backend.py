@@ -48,8 +48,8 @@ class BudgetBackend:
         # ME's second URL is a CometBFT node, not EVM JSON-RPC: chain reads and the
         # broadcast use the single EVM endpoint, and settlement is still trusted only
         # after budget_observations cross-checks it against that CometBFT node.
-        urls = (config.evm_rpc_url,) if config.mode == "me_testnet" else config.rpc_urls
-        self.clients = tuple(RpcClient(url, writable=(index == 0)) for index, url in enumerate(urls))
+        self.clients = tuple(RpcClient(url, writable=(index == 0))
+                             for index, url in enumerate(config.json_rpc_urls))
 
     def _checked(self, method, params, *, index=0):
         client = self.clients[index]

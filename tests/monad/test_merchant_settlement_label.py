@@ -47,7 +47,7 @@ def test_merchant_rejects_an_untruthful_settlement_label(tmp_path, mode, chain_i
         )
 
 
-@pytest.mark.parametrize("mode,chain_id", [("local_anvil", 31337), ("monad_testnet", 10143)])
+@pytest.mark.parametrize("mode,chain_id", [("local_anvil", 31337), ("monad_testnet", 10143), ("me_testnet", 400)])
 def test_runtime_binds_the_merchant_label_to_its_core_snapshot(tmp_path, mode, chain_id):
     """Exercise actual runtime construction without starting a Core or signer."""
     root = Path(__file__).resolve().parents[2]

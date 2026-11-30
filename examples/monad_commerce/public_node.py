@@ -55,7 +55,7 @@ class ApiCanaryClient:
 class PublicMarketplaceClient(BudgetMarketplaceClient):
     async def list_tools(self):
         return [types.Tool(name=name,
-            description=description.replace('local EVM', 'Monad testnet').replace("local user's", "wallet owner's"),
+            description=description.replace('local EVM', 'public testnet (Monad or ME)').replace("local user's", "wallet owner's"),
             inputSchema=schema) for name, (_, description, schema) in TOOLS.items()]
 
 
@@ -64,7 +64,7 @@ async def serve(origin):
         async def status(_):
             return await asyncio.to_thread(runtime.request, 'snapshot')
         native = NativeTool(types.Tool(name='clink_node_status',
-            description='Monad testnet wallet setup, budget and verified payment status. TestUSD has no value.',
+            description='Public testnet (Monad or ME) wallet setup, budget and verified payment status. TestUSD has no value.',
             inputSchema=object_schema({})), status)
         proxy = McpToolProxy({'marketplace': PublicMarketplaceClient(runtime)},
                              native_tools={'clink_node_status': native})

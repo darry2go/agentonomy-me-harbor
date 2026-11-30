@@ -27,7 +27,7 @@ def main():
                         port = sock.getsockname()[1]
                     runtime = PublicCommerceRuntime(Path(sys.argv[1]), port, args)
                     runtime.__enter__()
-                    result = {'status': 'ready', 'mode': 'monad_testnet'}
+                    result = {'status': 'ready', 'mode': runtime.merchant.settlement_mode}
                 elif runtime is not None and method in {'search', 'details', 'preview', 'execute', 'purchase', 'recover_purchase', 'snapshot', 'revoke', 'onboarding_status'}:
                     result = getattr(runtime, method)(**args)
                 else:

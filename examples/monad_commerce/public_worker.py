@@ -8,11 +8,16 @@ from agentonomy_commerce.budget_network import NetworkConfig, address
 from agentonomy_commerce.signer_process import KmsSignerBridge, validate_configuration
 
 
-def validate_bootstrap(bootstrap):
+# The external-wallet composition serves Monad or ME. Hosted and ERC-8004
+# callers keep the Monad-only default of validate_bootstrap.
+PUBLIC_MODES = ('monad_testnet', 'me_testnet')
+
+
+def validate_bootstrap(bootstrap, *, modes=('monad_testnet',)):
     if not isinstance(bootstrap, dict) or set(bootstrap) != {'deployment', 'signer_configuration'}:
         raise ValueError('explicit deployment and signer scope required')
     deployment = bootstrap['deployment']
-    scope = validate_configuration(bootstrap['signer_configuration'])
+    scope = validate_configuration(bootstrap['signer_configuration'], modes=modes)
     network = NetworkConfig(**{key: deployment[key] for key in NetworkConfig.__dataclass_fields__ if key in deployment})
     if network != scope.network or (
         address(deployment['owner']), address(deployment['execution_signer']), address(deployment['relayer'])
@@ -28,10 +33,10 @@ def main():
         if len(line) > 65536 or not line.endswith(b'\n'):
             return 2
         bootstrap = json.loads(line)
-        validate_bootstrap(bootstrap)
+        validate_bootstrap(bootstrap, modes=PUBLIC_MODES)
         from examples.monad_commerce.public_core import ExternalWalletCore
         from examples.monad_commerce.core_worker import _dispatch, METHODS
-        signer = KmsSignerBridge(bootstrap['signer_configuration'])
+        signer = KmsSignerBridge(bootstrap['signer_configuration'], modes=PUBLIC_MODES)
         runtime = ExternalWalletCore(Path(sys.argv[1]), bootstrap['deployment'], signer)
         del bootstrap
     except Exception:
