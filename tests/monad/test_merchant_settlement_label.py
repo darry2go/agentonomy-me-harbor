@@ -16,7 +16,7 @@ CSV = (
 )
 
 
-@pytest.mark.parametrize("mode,chain_id", [("local_anvil", 31337), ("monad_testnet", 10143)])
+@pytest.mark.parametrize("mode,chain_id", [("local_anvil", 31337), ("monad_testnet", 10143), ("me_testnet", 400)])
 def test_report_and_replay_preserve_the_configured_settlement_label(tmp_path, monkeypatch, mode, chain_id):
     merchant = BudgetMerchant(
         tmp_path, receipt_secret="test-only-receipt-secret", network=f"eip155:{chain_id}",
@@ -37,7 +37,7 @@ def test_report_and_replay_preserve_the_configured_settlement_label(tmp_path, mo
     assert merchant.delivery_count == 1
 
 
-@pytest.mark.parametrize("mode,chain_id", [("simulated", 10143), ("monad_testnet", 31337), ("local_anvil", 10143)])
+@pytest.mark.parametrize("mode,chain_id", [("simulated", 10143), ("monad_testnet", 31337), ("local_anvil", 10143), ("me_testnet", 10143), ("monad_testnet", 400)])
 def test_merchant_rejects_an_untruthful_settlement_label(tmp_path, mode, chain_id):
     with pytest.raises(ValueError, match="settlement"):
         BudgetMerchant(

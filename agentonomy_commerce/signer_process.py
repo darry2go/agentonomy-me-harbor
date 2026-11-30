@@ -39,7 +39,19 @@ _PRIVATE_DIRECTORY_MODE = stat.S_IRUSR | stat.S_IWUSR | stat.S_IXUSR
 _PRIVATE_FILE_MODE = stat.S_IRUSR | stat.S_IWUSR
 
 
-def validate_configuration(value):
+_SIGNABLE_MODES = frozenset({'monad_testnet', 'me_testnet'})
+_DEFAULT_MODES = ('monad_testnet',)
+
+
+def validate_configuration(value, *, modes=_DEFAULT_MODES):
+    """Validate the non-secret KMS configuration for one of ``modes``.
+
+    Monad stays the default so existing deploy/registration callers keep their
+    Monad-only behaviour; ME (chain 400) must be requested explicitly.
+    """
+    allowed = frozenset(modes) if not isinstance(modes, str) else frozenset()
+    if not allowed or not allowed <= _SIGNABLE_MODES:
+        raise ValueError('KMS signer modes must be Monad and/or ME testnet')
     fields = {
         'profile', 'region', 'account_id', 'expected_role_arn', 'credential_directory',
         'execution_key_arn', 'gas_key_arn', 'scope',
@@ -71,8 +83,8 @@ def validate_configuration(value):
     if value['execution_key_arn'] == value['gas_key_arn']:
         raise ValueError('execution and gas keys must differ')
     scope = SigningScope.from_json(value['scope'])
-    if scope.network.mode != 'monad_testnet':
-        raise ValueError('this KMS worker only supports Monad testnet')
+    if scope.network.mode not in allowed:
+        raise ValueError('this KMS worker does not support the configured network')
     return scope
 
 
@@ -98,8 +110,8 @@ def signer_environment(configuration=None):
 
 
 class KmsSignerBridge(CoreBridge):
-    def __init__(self, configuration):
-        validate_configuration(configuration)
+    def __init__(self, configuration, *, modes=_DEFAULT_MODES):
+        validate_configuration(configuration, modes=modes)
         # Parent owns only public scope/profile references, never credentials.
         super().__init__(ROOT, configuration)
 
@@ -326,7 +338,8 @@ def _read_line(stream):
 def worker_main():
     try:
         configuration = _read_line(sys.stdin)
-        scope = validate_configuration(configuration)
+        # The worker serves whichever pinned scope its parent bridge validated.
+        scope = validate_configuration(configuration, modes=_SIGNABLE_MODES)
         signer = _load_signer(configuration, scope)
         del configuration
     except Exception:
@@ -346,7 +359,7 @@ def worker_main():
                 return 2
             params = request['params']
             if request['method'] == 'health' and params == {}:
-                result = {'status': 'ready', 'mode': 'monad_testnet', 'credentials_exposed': False}
+                result = {'status': 'ready', 'mode': scope.network.mode, 'credentials_exposed': False}
             elif request['method'] == 'execution' and isinstance(params, dict) and set(params) == {'grant', 'owner_signature', 'execution'}:
                 result = {'signature': '0x' + signer.sign_execution(**params).hex()}
             elif request['method'] == 'transaction' and isinstance(params, dict) and set(params) == {'transaction'}:

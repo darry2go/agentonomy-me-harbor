@@ -4,7 +4,7 @@ from agentonomy_commerce.merchant import ReviewMerchant, reconcile_csv, _Merchan
 class BudgetMerchant(ReviewMerchant):
     def __init__(self, *args, settlement_mode="local_anvil", **kwargs):
         super().__init__(*args, **kwargs)
-        networks = {"local_anvil": "eip155:31337", "monad_testnet": "eip155:10143"}
+        networks = {"local_anvil": "eip155:31337", "monad_testnet": "eip155:10143", "me_testnet": "eip155:400"}
         if settlement_mode not in networks or self.network != networks[settlement_mode]:
             raise ValueError("merchant settlement mode does not match its network")
         self.settlement_mode = settlement_mode

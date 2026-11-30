@@ -45,7 +45,11 @@ class BudgetBackend:
         self.execution_sign = execution_sign
         self.sign_execution = sign_execution
         self.transaction_sign = transaction_sign
-        self.clients = tuple(RpcClient(url, writable=(index == 0)) for index, url in enumerate(config.rpc_urls))
+        # ME's second URL is a CometBFT node, not EVM JSON-RPC: chain reads and the
+        # broadcast use the single EVM endpoint, and settlement is still trusted only
+        # after budget_observations cross-checks it against that CometBFT node.
+        urls = (config.evm_rpc_url,) if config.mode == "me_testnet" else config.rpc_urls
+        self.clients = tuple(RpcClient(url, writable=(index == 0)) for index, url in enumerate(urls))
 
     def _checked(self, method, params, *, index=0):
         client = self.clients[index]
@@ -58,9 +62,11 @@ class BudgetBackend:
     def allowance(self, owner: str) -> int:
         data = "0x" + (keccak(text="allowance(address,address)")[:4] + encode(
             ["address", "address"], [address(owner), self.config.executor])).hex()
+        # A pre-broadcast check only: a wrong ME answer can at worst cost gas on a
+        # reverted transaction, which settlement verification then reports as reverted.
         values = [int(self._checked("eth_call", [{"to": self.config.token, "data": data}, "latest"], index=i), 16)
-                  for i in range(2)]
-        if values[0] != values[1] or not 0 <= values[0] < 2**256:
+                  for i in range(min(2, len(self.clients)))]
+        if len(set(values)) != 1 or not 0 <= values[0] < 2**256:
             raise ValueError("RPC allowance observations disagree")
         return values[0]
 

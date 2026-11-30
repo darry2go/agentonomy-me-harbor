@@ -1,4 +1,4 @@
-"""Durable single-relayer admission for the Monad payment path.
+"""Durable single-relayer admission for the public-testnet (Monad, ME) payment path.
 
 The gate serializes the whole payment/recovery critical section for one
 relayer.  It deliberately has no RPC, nonce, signing, or transaction APIs.
@@ -27,7 +27,9 @@ _JOURNAL_NAME = "relayer-gate.json"
 _LOCK_NAME = "relayer-gate.lock"
 _DIRECTORY_MODE = 0o700
 _FILE_MODE = 0o600
-_MONAD_CHAIN_ID = 10143
+# Public testnets with a verified two-source settlement path. Local Anvil is
+# deliberately excluded: it has no independent observer.
+_GATED_CHAIN_IDS = {"monad_testnet": 10143, "me_testnet": 400}
 _MAX_PAYMENT_ATOMIC = 500_000
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 _TX_HASH_RE = re.compile(r"^0x[0-9a-f]{64}$")
@@ -108,8 +110,8 @@ def _validate_payment_proof(
         raise RelayerGateError("payment proof schema is not exact")
     if proof["verified"] is not True or proof["two_rpc_verified"] is not True:
         raise RelayerGateError("payment proof is not independently verified")
-    if type(proof["chain_id"]) is not int or proof["chain_id"] != _MONAD_CHAIN_ID:
-        raise RelayerGateError("payment proof chain_id must be 10143")
+    if type(proof["chain_id"]) is not int or proof["chain_id"] != network_record["chain_id"]:
+        raise RelayerGateError(f"payment proof chain_id must be {network_record['chain_id']}")
     if type(proof["receipt_status"]) is not int or proof["receipt_status"] != 1:
         raise RelayerGateError("payment receipt is not successful")
     tenant_id = _safe_identifier(proof["tenant_id"], label="proof tenant_id")
@@ -174,8 +176,8 @@ class RelayerGate:
     def __init__(self, state_dir: str | os.PathLike[str], network: NetworkConfig, relayer: str):
         if not isinstance(network, NetworkConfig):
             raise RelayerGateError("network must be a validated NetworkConfig")
-        if network.mode != "monad_testnet" or network.chain_id != _MONAD_CHAIN_ID:
-            raise RelayerGateError("relayer gate requires Monad chain 10143")
+        if _GATED_CHAIN_IDS.get(network.mode) != network.chain_id:
+            raise RelayerGateError("relayer gate requires Monad chain 10143 or ME chain 400")
         self.state_dir = Path(state_dir)
         self._network = network
         self._relayer = _canonical_owner(relayer, label="relayer")
