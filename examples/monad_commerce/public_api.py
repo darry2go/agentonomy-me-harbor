@@ -11,10 +11,12 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 import uvicorn
 
 from examples.commerce.node import public_result
+from examples.monad_commerce.activity import ActivityLog
+from examples.monad_commerce.catalog_ids import MANDATED_OFFERING_ID, PUBLIC_OFFERING_IDS
 from examples.monad_commerce.rehearsal import public_purchase
 
 STATIC = Path(__file__).with_name('public_web')
@@ -33,8 +35,17 @@ class Transaction(Empty):
 
 
 class Preview(Empty):
+    offering_id: str = MANDATED_OFFERING_ID
     csv_text: str = Field(min_length=1, max_length=131072)
     idempotency_key: str = Field(min_length=1, max_length=160)
+
+
+    @field_validator('offering_id')
+    @classmethod
+    def listed_offering(cls, value):
+        if value not in PUBLIC_OFFERING_IDS:
+            raise ValueError('offering is not listed')
+        return value
 
 
 class Execute(Empty):
@@ -45,13 +56,17 @@ class Recover(Empty):
     csv_text: str | None = Field(default=None, min_length=1, max_length=131072)
 
 
-def create_app(*, origin='http://127.0.0.1:8091', runtime_factory):
+ACTIVITY_FIELDS = ('purchase_id', 'offering_id', 'state', 'reason_code', 'settlement', 'created_at', 'updated_at')
+
+
+def create_app(*, origin='http://127.0.0.1:8091', runtime_factory, activity=None):
     parsed = urlsplit(origin)
     if (parsed.scheme != 'http' or parsed.hostname not in {'127.0.0.1', 'localhost'}
         or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment):
         raise ValueError('wallet operator UI must use a loopback origin')
     session_digests = set()
     lock = threading.RLock()
+    activity = activity if activity is not None else ActivityLog()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -140,10 +155,26 @@ def create_app(*, origin='http://127.0.0.1:8091', runtime_factory):
     def allowance_verify(body: Transaction): return invoke('verify_approval', body.transaction_hash)
     @app.post('/api/preview')
     def preview(body: Preview):
-        value = invoke('request', 'preview', {'offering_id': 'csv-reconciliation-v1', **body.model_dump()})
+        value = invoke('request', 'preview', body.model_dump())
         return public_result('create_clink_purchase_preview', value)
     @app.post('/api/execute')
-    def execute(body: Execute): return public_purchase(invoke('request', 'execute', body.model_dump()))
+    def execute(body: Execute, request: Request):
+        result = public_purchase(invoke('request', 'execute', body.model_dump()))
+        if isinstance(result.get('purchase_id'), str) and result['purchase_id']:
+            activity.record(result['purchase_id'], request.headers.get('x-agentonomy-channel'))
+        return result
+    @app.get('/api/activity')
+    def recent_activity():
+        # Read-only: looks up recorded orders; never executes or recovers one.
+        activities = []
+        for entry in activity.recent():
+            try:
+                order = invoke('request', 'purchase', {'purchase_id': entry['purchase_id']})
+                purchase = {key: order[key] for key in ACTIVITY_FIELDS if key in order}
+            except HTTPException:
+                purchase = None
+            activities.append({**entry, 'purchase': purchase})
+        return {'activities': activities}
     @app.get('/api/purchases/{purchase_id}')
     def purchase(purchase_id: str): return public_purchase(invoke('request', 'purchase', {'purchase_id': purchase_id}))
     @app.post('/api/purchases/{purchase_id}/recover')
@@ -168,7 +199,8 @@ def main():
     from examples.monad_commerce.public_canary import PublicCanary
     config = json.loads(args.config.read_text())
     app = create_app(origin=f'http://127.0.0.1:{args.port}',
-                     runtime_factory=lambda: PublicCanary(args.state_dir, config))
+                     runtime_factory=lambda: PublicCanary(args.state_dir, config),
+                     activity=ActivityLog(args.state_dir.expanduser() / 'operator' / 'activity.json'))
     uvicorn.run(app, host='127.0.0.1', port=args.port, access_log=False)
 
 

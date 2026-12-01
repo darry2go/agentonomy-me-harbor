@@ -118,7 +118,7 @@ def test_lang_zh_switches_every_label_to_chinese():
     assert initial["price"] == "固定服务 · 0.001 TestUSD"
     assert initial["button"] == "确认购买 · 0.001 TestUSD"
     assert initial["heading"] == "CSV 对账报告" and initial["placeholder"] == "购买后显示"
-    assert initial["message"] == "请连接配置的 OKX owner 钱包；所有签名和交易都需要明确点击。"
+    assert initial["message"] == "请在钱包中连接配置的 owner 账户；所有签名和交易都需要明确点击。"
     assert "cc" * 32 in result["pending"] and CJK.search(result["pending"])
 
 

@@ -10,6 +10,7 @@ from clink_node.mcp_gateway import create_mcp_server
 from clink_node.mcp_proxy import McpToolProxy, NativeTool
 from examples.commerce.node import object_schema
 from examples.monad_commerce.node import BudgetMarketplaceClient, TOOLS
+from examples.monad_commerce.catalog_ids import PUBLIC_OFFERING_IDS
 
 
 class ApiCanaryClient:
@@ -18,7 +19,7 @@ class ApiCanaryClient:
         if (parsed.scheme != 'http' or parsed.hostname not in {'127.0.0.1', 'localhost'}
             or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment):
             raise ValueError('explicit loopback operator API required')
-        self.client = httpx.Client(base_url=origin, headers={'Origin': origin},
+        self.client = httpx.Client(base_url=origin, headers={'Origin': origin, 'X-Agentonomy-Channel': 'mcp'},
             timeout=270, trust_env=False, follow_redirects=False, transport=transport)
 
     def __enter__(self):
@@ -36,9 +37,9 @@ class ApiCanaryClient:
         elif method == 'details' and set(args) == {'offering_id'}:
             response = self.client.get('/api/services/' + quote(args['offering_id'], safe=''))
         elif method == 'preview' and set(args) == {'offering_id','csv_text','idempotency_key'}:
-            if args['offering_id'] != 'csv-reconciliation-v1':
+            if args['offering_id'] not in PUBLIC_OFFERING_IDS:
                 raise ValueError('offering outside canary scope')
-            response = self.client.post('/api/preview', json={k:v for k,v in args.items() if k != 'offering_id'})
+            response = self.client.post('/api/preview', json=args)
         elif method == 'execute' and set(args) == {'preview_id'}:
             response = self.client.post('/api/execute', json=args)
         elif method == 'purchase' and set(args) == {'purchase_id'}:

@@ -47,14 +47,14 @@
     en: {
       title: "Agentonomy · Testnet wallet authorization",
       network_loading: "Loading network",
-      eyebrow: "External wallet authorization · every step is an explicit click",
-      hero_line1: "Your wallet,",
-      hero_line2: "your budget boundary.",
-      intro: "Use the injected OKX wallet to sign your identity, a business budget and a finite TestUSD allowance, then buy a CSV reconciliation report.",
-      intro_note: "Public testnet (chain ID at top right) · TestUSD has six decimals · test assets have no monetary value. The OKX wallet does all signing; this page never asks for or stores wallet secrets or recovery phrases.",
-      connect: "Connect OKX wallet",
+      eyebrow: "Accountable agent commerce · public testnet",
+      hero_line1: "Agents can spend.",
+      hero_line2: "Only inside the budget you signed.",
+      intro: "You sign a budget once with your own wallet. An AI agent then buys services over MCP; Core checks every payment against that signed mandate, a KMS key signs it, and it is settled on chain and independently verified before delivery.",
+      intro_note: "Public testnet (chain ID at top right) · TestUSD has six decimals · test assets have no monetary value. Your wallet does all signing; this page never asks for or stores wallet secrets or recovery phrases.",
+      connect: "Connect wallet",
       switch_network: "Switch / add testnet",
-      wallet_help: "Open this localhost page in a browser with the OKX extension installed.",
+      wallet_help: "Works with OKX, MetaMask, Rabby, Coinbase Wallet or any EIP-6963 browser wallet; use the configured owner account.",
       status_heading: "Deployment status",
       loading: "Loading",
       dt_wallet: "Wallet",
@@ -63,12 +63,12 @@
       dt_owner: "Configured owner",
       dt_terms: "Budget terms",
       not_connected: "Not connected",
-      onboarding_heading: "Authorization steps",
+      onboarding_heading: "Owner authorization",
       onboarding_note: "Current phase comes from Core",
-      step_wallet: "1 · Verify wallet identity",
-      step_grant: "2 · Sign business budget",
-      step_budget: "3 · Bind on-chain budget",
-      step_allowance: "4 · Approve 1.00 TestUSD",
+      step_wallet: "Verify wallet identity",
+      step_grant: "Sign business budget",
+      step_budget: "Bind on-chain budget",
+      step_allowance: "Approve 1.00 TestUSD",
       allowance_hash_label: "Existing allowance transaction hash (re-verification only)",
       allowance_verify: "Re-verify the same allowance transaction",
       allowance_none: "Not approved",
@@ -117,7 +117,7 @@
       err_confirming: "The on-chain state is still confirming; retry the same verification shortly.",
       err_generic: "The action did not complete; check the wallet connection and current phase, then retry.",
       wallet_changed: "The wallet account or network changed; pending steps were cleared.",
-      no_wallet: "No OKX wallet detected. Open this localhost page in a browser with the OKX extension installed.",
+      no_wallet: "No browser wallet detected. Install OKX, MetaMask, Rabby or another EIP-6963 wallet, then reload this localhost page.",
       wallet_connected: "Wallet connected. Complete the authorization one phase at a time.",
       wallet_mismatch: "The wallet account or network does not match the configured {network}.",
       network_switched: "Network switched; reconnect the wallet to continue.",
@@ -146,19 +146,102 @@
       revoke_rejected: "On-chain revoke evidence rejected; enter the correct transaction hash and verify again.",
       revoke_both: "Core and on-chain revokes are both independently confirmed.",
       revoke_pending_chain: "Core revoked; the chain still awaits verification, retry the same transaction.",
-      ready_prompt: "Connect the configured OKX owner wallet; every signature and transaction needs an explicit click.",
+      ready_prompt: "Connect the configured owner account in your wallet; every signature and transaction needs an explicit click.",
+      activity_heading: "Agent activity",
+      activity_sub: "Orders from this page or an MCP agent",
+      activity_desc: "An agent connected over MCP buys inside the budget you authorized above, without asking you to click. Its orders appear here; open one to see its payment and report.",
+      activity_refresh: "Refresh",
+      activity_empty: "No orders yet. Orders placed here or by an MCP agent appear in this list.",
+      activity_unavailable: "Activity is unavailable right now; it refreshes automatically.",
+      activity_unknown: "Status unavailable",
+      activity_verified: "Paid {price} · verified",
+      activity_pending: "Payment on chain · awaiting finality",
+      channel_mcp: "Agent · MCP",
+      channel_web: "Browser",
+      nav_flow: "How it works",
+      nav_authorize: "Authorize",
+      nav_buy: "Buy",
+      nav_activity: "Agent activity",
+      metric_cap: "Budget cap",
+      metric_per: "Per payment limit",
+      metric_price: "Service price",
+      metric_spent: "Verified spend",
+      metric_orders: "Orders · by agent",
+      metric_expiry: "Mandate expires in",
+      expired: "Expired",
+      flow_heading: "How every payment stays accountable",
+      flow_sub: "Live: follows the latest order",
+      flow_owner: "Owner wallet",
+      flow_owner_sub: "Signs identity and budget",
+      flow_mandate: "Signed mandate",
+      flow_mandate_sub: "Total, per-payment limit, expiry",
+      flow_agent: "AI agent · MCP",
+      flow_agent_sub: "Searches, quotes and buys",
+      flow_policy: "Core policy",
+      flow_policy_sub: "Reserves budget before paying",
+      flow_kms: "KMS signer",
+      flow_kms_sub: "Execution key never leaves KMS",
+      flow_chain: "On-chain payment",
+      flow_chain_sub: "Executor enforces the grant",
+      flow_finality: "Finality check",
+      flow_finality_sub: "Two RPCs and CometBFT agree",
+      flow_delivery: "Delivery",
+      flow_delivery_sub: "Same order, never charged twice",
+      flow_waiting_owner: "Waiting for the owner to finish authorization.",
+      flow_ready: "Mandate active. An agent can now buy within this budget without asking you again.",
+      flow_submitted: "Payment broadcast. Waiting for the EVM RPCs and CometBFT to agree on finality.",
+      flow_paid: "Payment final. Delivering the same order.",
+      flow_delivered: "Delivered. The payment was verified on two RPCs and CometBFT before the report was released.",
+      flow_stopped: "The latest order stopped at “{state}”. No new payment is made.",
+      flow_revoked: "Authorization revoked. The agent can no longer spend.",
+      step_done: "Done",
+      step_current: "Your turn",
+      step_todo: "Locked",
+      step_wallet_desc: "Sign a challenge to prove you own the configured wallet.",
+      step_grant_desc: "Sign the business budget: total, per-payment limit and expiry.",
+      step_budget_desc: "Bind the same budget to the on-chain executor contract.",
+      step_allowance_desc: "Approve a finite TestUSD allowance for the executor only.",
+      allowance_recovery: "Re-verify an existing allowance transaction",
+      work_desc: "Buy it yourself here, or let an MCP agent buy it. Both go through the same Core checks.",
+      guarantees_heading: "What the agent cannot do",
+      guarantees_sub: "Enforced by Core, the executor contract and independent verification",
+      g_mandate: "Spend without your signature",
+      g_mandate_desc: "A chat confirmation never replaces a valid wallet signature. Core checks every purchase against the signed mandate.",
+      g_limits: "Exceed the limits",
+      g_limits_desc: "The executor contract enforces the per-payment limit and the total budget on chain, even if the agent misbehaves.",
+      g_finality: "Fake a payment",
+      g_finality_desc: "A payment counts only after two EVM RPCs and an independent CometBFT node agree on the same final block.",
+      g_twice: "Charge twice",
+      g_twice_desc: "Retries recover the same order. A paid purchase whose delivery failed is never paid again.",
+      nav_services: "Services",
+      wallet_label: "Wallet",
+      browser_wallet: "Browser wallet",
+      wallet_selected: "Switched to {name}; connect again to continue.",
+      catalog_heading: "Service catalogue",
+      catalog_sub: "Listed by the marketplace · your mandate decides what can be paid",
+      catalog_desc: "An agent can discover every service, but Core only pays for what your signed mandate covers. Try an outside service to watch Core refuse it; nothing is signed or paid.",
+      catalog_empty: "No services listed yet.",
+      scope_within: "In your signed mandate",
+      scope_outside: "Outside your mandate · Core refuses",
+      try_buy: "Try to buy",
+      buy_below: "Buy it in the panel below",
+      try_refused: "Core refused “{name}”: it is outside your signed mandate. Nothing was paid.",
+      try_result: "“{name}” returned state {state}.",
+      activity_refused: "Refused by Core",
+      nothing_paid: "Nothing paid",
+      flow_refused: "Core refused the latest order: the service is outside your signed mandate. Nothing was signed or paid.",
     },
     zh: {
       title: "Agentonomy · 测试网钱包授权",
       network_loading: "读取网络中",
-      eyebrow: "外部钱包授权 · 明确点击每一步",
-      hero_line1: "你的钱包，",
-      hero_line2: "你的预算边界。",
-      intro: "使用 OKX 注入钱包签名身份、业务预算和有限的 TestUSD allowance，再购买一份 CSV 对账报告。",
-      intro_note: "公共测试网（链 ID 见右上角）· TestUSD 六位精度 · 测试资产无货币价值 (no monetary value)。签名由 OKX 钱包完成；页面不会索要或保存私钥、助记词。",
-      connect: "连接 OKX 钱包",
+      eyebrow: "可追责的智能体商业 · 公共测试网",
+      hero_line1: "智能体可以花钱，",
+      hero_line2: "但只在你签名的预算之内。",
+      intro: "你用自己的钱包签一次预算，AI 智能体就能通过 MCP 购买服务；每笔付款都由 Core 对照签名授权检查、由 KMS 密钥签名、在链上结算，并在交付前独立复验。",
+      intro_note: "公共测试网（链 ID 见右上角）· TestUSD 六位精度 · 测试资产无货币价值 (no monetary value)。签名由你的钱包完成；页面不会索要或保存私钥、助记词。",
+      connect: "连接钱包",
       switch_network: "切换／添加测试网",
-      wallet_help: "请使用安装 OKX 扩展的浏览器打开此 localhost 页面。",
+      wallet_help: "支持 OKX、MetaMask、Rabby、Coinbase Wallet 等 EIP-6963 浏览器钱包；请使用配置的 owner 账户。",
       status_heading: "部署状态",
       loading: "读取中",
       dt_wallet: "钱包",
@@ -167,12 +250,12 @@
       dt_owner: "配置 owner",
       dt_terms: "预算条款",
       not_connected: "未连接",
-      onboarding_heading: "授权步骤",
+      onboarding_heading: "所有者授权",
       onboarding_note: "当前阶段由 Core 返回",
-      step_wallet: "1 · 验证钱包身份",
-      step_grant: "2 · 签署业务预算",
-      step_budget: "3 · 绑定链上预算",
-      step_allowance: "4 · 授权 1.00 TestUSD",
+      step_wallet: "验证钱包身份",
+      step_grant: "签署业务预算",
+      step_budget: "绑定链上预算",
+      step_allowance: "授权 1.00 TestUSD",
       allowance_hash_label: "已有 allowance 交易哈希（仅用于重试复验）",
       allowance_verify: "复验同一 allowance 交易",
       allowance_none: "未授权",
@@ -221,7 +304,7 @@
       err_confirming: "链上状态仍在确认，请稍后重试相同验证。",
       err_generic: "操作未完成，请检查钱包连接和当前阶段后重试。",
       wallet_changed: "钱包账户或网络已改变，待确认步骤已清除。",
-      no_wallet: "未检测到 OKX 钱包，请使用安装 OKX 扩展的浏览器打开此 localhost 页面。",
+      no_wallet: "未检测到浏览器钱包。请安装 OKX、MetaMask、Rabby 或其他 EIP-6963 钱包后刷新此 localhost 页面。",
       wallet_connected: "钱包已连接。请按当前阶段逐步完成授权。",
       wallet_mismatch: "钱包账户或网络不符合当前 {network} 配置。",
       network_switched: "网络已切换，请重新连接钱包以继续。",
@@ -250,7 +333,90 @@
       revoke_rejected: "链上撤销证据已拒绝；请输入正确交易哈希后重新复验。",
       revoke_both: "Core 与链上撤销均已独立确认。",
       revoke_pending_chain: "Core 已撤销；链上仍待复验，请重试同一交易。",
-      ready_prompt: "请连接配置的 OKX owner 钱包；所有签名和交易都需要明确点击。",
+      ready_prompt: "请在钱包中连接配置的 owner 账户；所有签名和交易都需要明确点击。",
+      activity_heading: "智能体活动",
+      activity_sub: "来自本页面或 MCP 智能体的订单",
+      activity_desc: "通过 MCP 接入的智能体在上面授权的预算内自主购买，无需你逐笔点击。它的订单会出现在这里；打开订单可查看付款和报告。",
+      activity_refresh: "刷新",
+      activity_empty: "暂无订单。本页面或 MCP 智能体下的订单会显示在这里。",
+      activity_unavailable: "活动暂不可用，会自动重试刷新。",
+      activity_unknown: "状态暂不可用",
+      activity_verified: "已付 {price} · 已复验",
+      activity_pending: "付款已上链 · 等待最终确认",
+      channel_mcp: "智能体 · MCP",
+      channel_web: "浏览器",
+      nav_flow: "工作原理",
+      nav_authorize: "授权",
+      nav_buy: "购买",
+      nav_activity: "智能体活动",
+      metric_cap: "预算上限",
+      metric_per: "单笔上限",
+      metric_price: "服务价格",
+      metric_spent: "已复验支出",
+      metric_orders: "订单 · 智能体",
+      metric_expiry: "授权剩余时间",
+      expired: "已过期",
+      flow_heading: "每一笔付款如何可追责",
+      flow_sub: "实时：跟随最新订单",
+      flow_owner: "所有者钱包",
+      flow_owner_sub: "签名身份和预算",
+      flow_mandate: "签名授权",
+      flow_mandate_sub: "总额、单笔上限、有效期",
+      flow_agent: "AI 智能体 · MCP",
+      flow_agent_sub: "搜索、报价、购买",
+      flow_policy: "Core 策略",
+      flow_policy_sub: "付款前先预留预算",
+      flow_kms: "KMS 签名",
+      flow_kms_sub: "执行密钥不出 KMS",
+      flow_chain: "链上付款",
+      flow_chain_sub: "执行合约强制授权",
+      flow_finality: "最终性复验",
+      flow_finality_sub: "两个 RPC 与 CometBFT 一致",
+      flow_delivery: "交付",
+      flow_delivery_sub: "同一订单，绝不重复扣款",
+      flow_waiting_owner: "等待所有者完成授权。",
+      flow_ready: "授权已生效。智能体现在可以在预算内购买，无需再次询问你。",
+      flow_submitted: "付款已广播，正在等待 EVM RPC 与 CometBFT 对最终性达成一致。",
+      flow_paid: "付款已最终确认，正在交付同一订单。",
+      flow_delivered: "已交付。报告发放前，付款已经两个 RPC 和 CometBFT 复验。",
+      flow_stopped: "最新订单停在“{state}”，不会发起新的付款。",
+      flow_revoked: "授权已撤销，智能体不能再花钱。",
+      step_done: "已完成",
+      step_current: "待操作",
+      step_todo: "未开始",
+      step_wallet_desc: "签名一条挑战消息，证明你拥有配置的钱包。",
+      step_grant_desc: "签署业务预算：总额、单笔上限和有效期。",
+      step_budget_desc: "把同一预算绑定到链上执行合约。",
+      step_allowance_desc: "只给执行合约授权有限的 TestUSD 额度。",
+      allowance_recovery: "复验已有的 allowance 交易",
+      work_desc: "可以在这里自己买，也可以让 MCP 智能体来买，两者都经过同样的 Core 检查。",
+      guarantees_heading: "智能体做不到的事",
+      guarantees_sub: "由 Core、执行合约和独立复验共同保证",
+      g_mandate: "不经你签名就花钱",
+      g_mandate_desc: "对话里的确认永远不能代替有效的钱包签名，Core 对照签名授权检查每一笔购买。",
+      g_limits: "超出额度",
+      g_limits_desc: "执行合约在链上强制单笔上限和总预算，即使智能体行为异常也无法突破。",
+      g_finality: "伪造付款",
+      g_finality_desc: "只有两个 EVM RPC 和独立的 CometBFT 节点对同一最终区块一致，付款才算数。",
+      g_twice: "重复扣款",
+      g_twice_desc: "重试只会恢复同一订单；已付款但交付失败的订单绝不会再付一次。",
+      nav_services: "服务",
+      wallet_label: "钱包",
+      browser_wallet: "浏览器钱包",
+      wallet_selected: "已切换到 {name}，请重新连接以继续。",
+      catalog_heading: "服务目录",
+      catalog_sub: "由市场列出 · 能否付款由你的授权决定",
+      catalog_desc: "智能体能发现所有服务，但 Core 只为你签名授权覆盖的服务付款。可以尝试购买授权外的服务，看 Core 如何拒绝；不会签名也不会付款。",
+      catalog_empty: "暂无服务。",
+      scope_within: "在你签名的授权内",
+      scope_outside: "不在授权内 · Core 会拒绝",
+      try_buy: "尝试购买",
+      buy_below: "在下方面板购买",
+      try_refused: "Core 拒绝了「{name}」：它不在你签名的授权范围内，没有付款。",
+      try_result: "「{name}」返回状态 {state}。",
+      activity_refused: "Core 已拒绝",
+      nothing_paid: "未付款",
+      flow_refused: "Core 拒绝了最新订单：该服务不在你签名的授权范围内，没有签名也没有付款。",
     },
   };
 
@@ -320,6 +486,12 @@
     revokeRejectedTxHash: null,
     chainRevoked: false,
     busy: false,
+    activities: [],
+    activityError: false,
+    services: [],
+    announcedWallets: [],
+    selectedWalletId: null,
+    activityTimer: null,
     message: t("connecting"),
   };
 
@@ -426,11 +598,81 @@
       hash: state.purchaseSettlement.transaction_hash, note});
   }
 
+  // Browser wallets: EIP-6963 announcements first, then the legacy OKX and
+  // window.ethereum injections. OKX is preferred; the operator may pick another.
+  const OKX_RDNS = "com.okex.wallet";
+
+  function walletList() {
+    const wallets = [];
+    const seen = new Set();
+    const add = (id, name, rdns, candidate) => {
+      if (!candidate || typeof candidate.request !== "function" || seen.has(candidate)) return;
+      seen.add(candidate);
+      wallets.push({id, name, rdns, provider: candidate});
+    };
+    for (const detail of state.announcedWallets) {
+      add(`eip6963:${detail.info.uuid}`, String(detail.info.name || "Wallet"), String(detail.info.rdns || ""),
+        detail.provider);
+    }
+    const legacyOkx = typeof window !== "undefined" && window.okxwallet
+      || typeof globalThis !== "undefined" && globalThis.okxwallet || null;
+    if (!wallets.some((wallet) => wallet.rdns === OKX_RDNS)) add("legacy:okx", "OKX Wallet", OKX_RDNS, legacyOkx);
+    const injected = typeof window !== "undefined" ? window.ethereum : null;
+    if (!wallets.length) add("legacy:injected", injected && injected.isMetaMask ? "MetaMask" : t("browser_wallet"), "", injected);
+    return wallets.sort((a, b) => (b.rdns === OKX_RDNS) - (a.rdns === OKX_RDNS));
+  }
+
+  function currentWallet() {
+    const wallets = walletList();
+    return wallets.find((wallet) => state.provider ? wallet.provider === state.provider
+      : wallet.id === state.selectedWalletId) || (state.provider ? null : wallets[0]) || null;
+  }
+
   function provider() {
     if (state.provider) return state.provider;
-    if (typeof window !== "undefined" && window.okxwallet) return window.okxwallet;
-    if (typeof globalThis !== "undefined" && globalThis.okxwallet) return globalThis.okxwallet;
-    return null;
+    const wallet = currentWallet();
+    return wallet ? wallet.provider : null;
+  }
+
+  function renderWallets() {
+    const select = $("wallet-select");
+    if (!select) return;
+    const wallets = walletList();
+    const options = wallets.map((wallet) => {
+      const option = document.createElement("option");
+      option.value = wallet.id;
+      option.textContent = wallet.name;
+      return option;
+    });
+    select.replaceChildren(...options);
+    const current = currentWallet();
+    select.value = current ? current.id : "";
+    select.hidden = wallets.length === 0;
+  }
+
+  function startWalletDiscovery() {
+    if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+    window.addEventListener("eip6963:announceProvider", (event) => {
+      const detail = event && event.detail;
+      if (!detail || !detail.info || typeof detail.info.uuid !== "string" || !detail.provider) return;
+      if (state.announcedWallets.some((known) => known.info.uuid === detail.info.uuid)) return;
+      state.announcedWallets.push(detail);
+      renderWallets();
+    });
+    if (typeof window.dispatchEvent === "function" && typeof Event === "function") {
+      window.dispatchEvent(new Event("eip6963:requestProvider"));
+    }
+  }
+
+  function selectWallet(id) {
+    const wallet = walletList().find((candidate) => candidate.id === id);
+    if (!wallet || wallet.provider === state.provider) return;
+    state.selectedWalletId = id;
+    state.provider = null;
+    state.providerBound = false;
+    bindProvider(wallet.provider);
+    renderWallets();
+    clearPendingUi(t("wallet_selected", {name: wallet.name}));
   }
 
   function friendlyError(error) {
@@ -584,8 +826,9 @@
     if (!candidate || state.providerBound && state.provider === candidate) return candidate;
     state.provider = candidate;
     if (typeof candidate.on === "function") {
-      candidate.on("accountsChanged", () => clearPendingUi());
-      candidate.on("chainChanged", () => clearPendingUi());
+      // Only the selected wallet's events affect the page.
+      candidate.on("accountsChanged", () => { if (state.provider === candidate) clearPendingUi(); });
+      candidate.on("chainChanged", () => { if (state.provider === candidate) clearPendingUi(); });
     }
     state.providerBound = true;
     return candidate;
@@ -1258,6 +1501,290 @@
     });
   }
 
+  // Recent orders from this page or the MCP node. Listing only looks orders
+  // up; it never executes, recovers or pays.
+  const ACTIVITY_REFRESH_MS = 10000;
+  let activityLoading = false;
+
+  function activityPayment(purchase) {
+    const settlement = purchase && purchase.settlement;
+    const verified = verifiedPurchaseSettlement(settlement);
+    if (verified) return {text: t("activity_verified", {price: priceLabel()}), hash: verified.transaction_hash};
+    const pending = settlement && typeof settlement === "object" && settlement.status === "pending"
+      && settlement.verified === false && RECONCILE_STATES.includes(purchase.state)
+      ? hash(settlement.transaction_hash) : null;
+    if (pending) return {text: t("activity_pending"), hash: pending};
+    return {text: "—", hash: null};
+  }
+
+  function activityTime(value) {
+    const time = typeof value === "string" ? new Date(value) : null;
+    return time && !Number.isNaN(time.getTime()) ? time.toLocaleTimeString(LANG === "zh" ? "zh-CN" : "en-US") : "";
+  }
+
+  function renderActivity() {
+    const list = $("activity-list");
+    if (!list) return;
+    const rows = state.activities.map((entry) => {
+      const row = document.createElement("li");
+      const part = (className, value) => {
+        const node = document.createElement("span");
+        node.className = className;
+        node.textContent = value;
+        row.append(node);
+        return node;
+      };
+      const channel = part("activity-channel", entry.channel === "mcp" ? t("channel_mcp") : t("channel_web"));
+      channel.dataset.channel = entry.channel === "mcp" ? "mcp" : "web";
+      part("activity-time", activityTime(entry.recorded_at));
+      const purchase = entry.purchase && typeof entry.purchase === "object" ? entry.purchase : null;
+      part("activity-service", serviceName(purchase && purchase.offering_id));
+      part("activity-state", isRefused(purchase) ? t("activity_refused")
+        : purchase && purchase.state ? String(purchase.state) : t("activity_unknown"));
+      const payment = isRefused(purchase) ? {text: t("nothing_paid"), hash: null} : activityPayment(purchase);
+      part("activity-payment", payment.text);
+      if (payment.hash && state.status) {
+        const link = document.createElement("a");
+        link.href = `${activeNetwork().explorerTx}${payment.hash}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = `${payment.hash.slice(0, 10)}…${payment.hash.slice(-6)}`;
+        row.append(link);
+      }
+      const open = document.createElement("button");
+      open.className = "activity-open";
+      open.textContent = String(entry.purchase_id);
+      open.onclick = () => openActivity(entry.purchase_id);
+      row.append(open);
+      return row;
+    });
+    list.replaceChildren(...rows);
+    text("activity-empty", state.activityError ? t("activity_unavailable") : rows.length ? "" : t("activity_empty"));
+    renderDashboard();
+  }
+
+  async function refreshActivity() {
+    if (activityLoading) return null;
+    activityLoading = true;
+    try {
+      const payload = await request("/api/activity");
+      state.activities = payload && Array.isArray(payload.activities)
+        ? payload.activities.filter((entry) => entry && typeof entry.purchase_id === "string")
+        : [];
+      state.activityError = false;
+    } catch (_) {
+      state.activityError = true;
+    } finally {
+      activityLoading = false;
+    }
+    renderActivity();
+    return state.activities;
+  }
+
+  function startActivityPolling() {
+    if (state.activityTimer !== null || typeof setInterval !== "function") return;
+    state.activityTimer = setInterval(() => {
+      refreshActivity();
+      // The Marketplace worker starts on first use; retry an empty catalogue.
+      if (!state.services.length) refreshCatalog();
+    }, ACTIVITY_REFRESH_MS);
+  }
+
+  async function openActivity(purchaseId) {
+    const input = $("purchase-id");
+    if (input) input.value = purchaseId;
+    return queryPurchase();
+  }
+
+  // Dashboard: everything below is derived from Core status and the order
+  // list; it never signs, sends or pays.
+  const FLOW_NODES = ["owner", "mandate", "agent", "policy", "kms", "chain", "finality", "delivery"];
+  const STEP_PHASES = ["wallet", "core_grant", "budget_grant", "allowance"];
+
+  function isRefused(purchase) {
+    return !!purchase && (purchase.reason_code === "RISK_PROVIDER_DENIED" || purchase.state === "confirmation_required");
+  }
+
+  function latestOrder() {
+    if (state.purchaseState) return {state: state.purchaseState};
+    const latest = state.activities[0];
+    return latest && latest.purchase && typeof latest.purchase.state === "string" ? latest.purchase : null;
+  }
+
+  function isRevoked() {
+    return state.phase === "revoked" || state.coreRevoked;
+  }
+
+  function flowStates() {
+    const flow = Object.fromEntries(FLOW_NODES.map((name) => [name, "idle"]));
+    const phaseIndex = STEP_PHASES.indexOf(state.phase);
+    if (state.phase === "ready" || isRevoked()) {
+      flow.owner = "done";
+      flow.mandate = isRevoked() ? "stopped" : "done";
+    } else if (phaseIndex === 0) {
+      flow.owner = "active";
+    } else if (phaseIndex > 0) {
+      flow.owner = "done";
+      flow.mandate = "active";
+    }
+    if (state.phase !== "ready" || isRevoked()) return {flow, caption: isRevoked() ? t("flow_revoked") : t("flow_waiting_owner")};
+    const latest = latestOrder();
+    const order = latest && latest.state;
+    const through = (count, active) => {
+      FLOW_NODES.slice(2, 2 + count).forEach((name) => { flow[name] = "done"; });
+      if (active) flow[active] = "active";
+    };
+    if (!order) {
+      flow.agent = "active";
+      return {flow, caption: t("flow_ready")};
+    }
+    if (order === "delivered") {
+      through(6);
+      return {flow, caption: t("flow_delivered")};
+    }
+    if (order === "payment_submitted") {
+      through(4, "finality");
+      return {flow, caption: t("flow_submitted")};
+    }
+    if (order === "paid_but_undelivered") {
+      through(5, "delivery");
+      return {flow, caption: t("flow_paid")};
+    }
+    through(1);
+    flow.policy = "stopped";
+    return {flow, caption: isRefused(latest) ? t("flow_refused") : t("flow_stopped", {state: order})};
+  }
+
+  function formatAtomic(atomic) {
+    const digits = atomic.toString().padStart(TOKEN_DECIMALS + 1, "0");
+    const whole = digits.slice(0, -TOKEN_DECIMALS);
+    const fraction = digits.slice(-TOKEN_DECIMALS).replace(/0+$/, "");
+    return fraction ? `${whole}.${fraction}` : whole;
+  }
+
+  function verifiedSpend() {
+    const price = servicePriceAtomic();
+    if (!price) return null;
+    const count = state.activities.filter((entry) => entry.purchase
+      && verifiedPurchaseSettlement(entry.purchase.settlement)).length;
+    return `${formatAtomic(BigInt(price) * BigInt(count))} TestUSD`;
+  }
+
+  function timeLeft(value) {
+    const expires = typeof value === "string" ? Date.parse(value) : NaN;
+    if (Number.isNaN(expires)) return null;
+    const minutes = Math.floor((expires - Date.now()) / 60000);
+    if (minutes <= 0) return t("expired");
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    return days > 0 ? `${days}d ${hours}h` : `${hours}h ${minutes % 60}m`;
+  }
+
+  function renderDashboard() {
+    const {flow, caption} = flowStates();
+    for (const name of FLOW_NODES) {
+      const node = $(`flow-${name}`);
+      if (node) node.dataset.state = flow[name];
+    }
+    text("flow-caption", caption);
+    const phaseIndex = STEP_PHASES.indexOf(state.phase);
+    const complete = state.phase === "ready" || isRevoked();
+    STEP_PHASES.forEach((name, index) => {
+      const step = complete || (phaseIndex >= 0 && index < phaseIndex) ? "done"
+        : index === phaseIndex ? "current" : "todo";
+      const node = $(`step-${name}`);
+      if (node) node.dataset.state = step;
+      text(`step-${name}-status`, t(`step_${step}`));
+    });
+    const current = state.status;
+    if (!current) return;
+    const terms = current.terms || {};
+    const token = (value) => (value ? `${value} TestUSD` : "—");
+    text("metric-cap", token(field(terms, "total")));
+    text("metric-per", token(field(terms, "per_payment")));
+    text("metric-price", priceLabel());
+    text("metric-spent", verifiedSpend() || "—");
+    const agentOrders = state.activities.filter((entry) => entry.channel === "mcp").length;
+    text("metric-orders", `${state.activities.length} · MCP ${agentOrders}`);
+    text("metric-expiry", timeLeft(current.onboarding && current.onboarding.grant_expires_at) || "—");
+  }
+
+  function serviceName(offeringId) {
+    if (typeof offeringId !== "string") return "";
+    const service = state.services.find((item) => item.offering_id === offeringId);
+    return service ? service.name : offeringId;
+  }
+
+  async function refreshCatalog() {
+    try {
+      const payload = await request("/api/services?query=");
+      const items = payload && Array.isArray(payload.items) ? payload.items : [];
+      state.services = items
+        .filter((item) => item && typeof item.offering_id === "string" && typeof item.name === "string")
+        .sort((a, b) => (b.within_mandate === true) - (a.within_mandate === true));
+    } catch (_) {
+      state.services = [];
+    }
+    renderCatalog();
+    renderActivity();
+    return state.services;
+  }
+
+  function renderCatalog() {
+    const list = $("catalog-list");
+    if (!list) return;
+    const cards = state.services.map((service) => {
+      const card = document.createElement("li");
+      const part = (tag, className, value) => {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = value;
+        card.append(node);
+        return node;
+      };
+      const within = service.within_mandate === true;
+      part("strong", "catalog-name", service.name);
+      part("span", "catalog-price", `${service.price_usd || "—"} TestUSD`);
+      part("p", "catalog-desc", typeof service.description === "string" ? service.description : "");
+      const scope = part("span", "catalog-scope", within ? t("scope_within") : t("scope_outside"));
+      scope.dataset.scope = within ? "within" : "outside";
+      if (within) {
+        part("span", "catalog-note", t("buy_below"));
+      } else {
+        const action = part("button", "catalog-action", t("try_buy"));
+        action.disabled = state.busy || state.phase !== "ready";
+        action.onclick = () => tryService(service.offering_id);
+      }
+      return card;
+    });
+    list.replaceChildren(...cards);
+    if (!cards.length) {
+      const empty = document.createElement("li");
+      empty.className = "catalog-empty";
+      empty.textContent = t("catalog_empty");
+      list.replaceChildren(empty);
+    }
+  }
+
+  // Quote and attempt an outside service so Core's refusal is visible. It uses
+  // its own quote; the main purchase panel keeps its order.
+  async function tryService(offeringId) {
+    return run(async () => {
+      const csvNode = $("csv");
+      const csvText = csvNode ? csvNode.value : "";
+      if (!csvText) throw new Error("CSV required");
+      const quote = await request("/api/preview", "POST",
+        {offering_id: offeringId, csv_text: csvText, idempotency_key: randomId()});
+      if (!quote || typeof quote.preview_id !== "string") throw new Error("preview invalid");
+      const result = await request("/api/execute", "POST", {preview_id: quote.preview_id});
+      const name = serviceName(offeringId);
+      setMessage(isRefused(result) ? t("try_refused", {name})
+        : t("try_result", {name, state: result && result.state || "—"}));
+      await refreshActivity();
+      return result;
+    });
+  }
+
   function addTxLink(id, value) {
     const txHash = hash(value);
     const node = $(id);
@@ -1339,6 +1866,8 @@
       if (state.allowanceTxHash) addTxLink("tx-links", state.allowanceTxHash);
       if (state.revokeTxHash) addTxLink("tx-links", state.revokeTxHash);
     }
+    renderDashboard();
+    renderCatalog();
   }
 
   function bindDom() {
@@ -1357,6 +1886,7 @@
       "revoke-prepare": prepareRevoke,
       "revoke-chain": sendRevoke,
       "revoke-verify": () => verifyRevoke(),
+      "activity-refresh": refreshActivity,
     };
     for (const [id, handler] of Object.entries(handlers)) {
       const node = $(id);
@@ -1368,18 +1898,25 @@
     if (revokeHash) revokeHash.oninput = () => render();
     const purchaseInput = $("purchase-id");
     if (purchaseInput) purchaseInput.oninput = () => render();
+    const walletSelect = $("wallet-select");
+    if (walletSelect) walletSelect.onchange = () => selectWallet(walletSelect.value);
   }
 
   async function init() {
     if (!state.initPromise) {
       state.initPromise = (async () => {
         applyStaticText();
+        startWalletDiscovery();
         bindProvider(provider());
+        renderWallets();
         bindDom();
         await ensureSession();
         await refreshStatus();
         setMessage(t("ready_prompt"));
         render();
+        await refreshActivity();
+        await refreshCatalog();
+        startActivityPolling();
       })().catch((error) => {
         setMessage(friendlyError(error));
         render();
@@ -1408,6 +1945,11 @@
     validateTypedData,
     validateAllowanceTransaction,
     validateRevokeTransaction,
+    refreshActivity,
+    openActivity,
+    refreshCatalog,
+    tryService,
+    selectWallet,
     languages: () => Object.fromEntries(Object.entries(MESSAGES).map(
       ([name, table]) => [name, Object.keys(table).sort()])),
     state: () => ({

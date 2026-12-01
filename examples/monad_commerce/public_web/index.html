@@ -9,73 +9,143 @@
 </head>
 <body>
   <header>
-    <a href="/">Agentonomy <span>Commerce</span></a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span><span class="brand-name">Agentonomy <span>Commerce</span></span></a>
+    <nav class="header-nav" aria-label="Sections">
+      <a href="#flow" data-i18n="nav_flow">How it works</a>
+      <a href="#authorize" data-i18n="nav_authorize">Authorize</a>
+      <a href="#services" data-i18n="nav_services">Services</a>
+      <a href="#buy" data-i18n="nav_buy">Buy</a>
+      <a href="#activity" data-i18n="nav_activity">Agent activity</a>
+    </nav>
     <span class="header-tools">
       <span class="mode" id="network-label" data-i18n="network_loading">Loading network</span>
       <a id="lang-switch" class="lang-switch" href="?lang=zh" lang="zh-CN">中文</a>
     </span>
   </header>
 
+  <div class="hero">
+    <div class="hero-inner">
+      <section class="intro">
+        <p class="eyebrow" data-i18n="eyebrow">Accountable agent commerce · public testnet</p>
+        <h1><span data-i18n="hero_line1">Agents can spend.</span><br><span class="accent" data-i18n="hero_line2">Only inside the budget you signed.</span></h1>
+        <p class="lead" data-i18n="intro">You sign a budget once with your own wallet. An AI agent then buys services over MCP; Core checks every payment against that signed mandate, a KMS key signs it, and it is settled on chain and independently verified before delivery.</p>
+        <p class="note" data-i18n="intro_note">Public testnet (chain ID at top right) · TestUSD has six decimals · test assets have no monetary value. Your wallet does all signing; this page never asks for or stores wallet secrets or recovery phrases.</p>
+        <div class="wallet-actions">
+          <label class="wallet-picker"><span data-i18n="wallet_label">Wallet</span><select id="wallet-select" hidden></select></label>
+          <button id="connect" data-i18n="connect">Connect wallet</button>
+          <button id="switch-network" class="quiet" data-i18n="switch_network">Switch / add testnet</button>
+        </div>
+        <p id="wallet-help" class="note" data-i18n="wallet_help">Works with OKX, MetaMask, Rabby, Coinbase Wallet or any EIP-6963 browser wallet; use the configured owner account.</p>
+      </section>
+
+      <aside class="status-card">
+        <div class="heading"><h2 data-i18n="status_heading">Deployment status</h2><span id="phase" class="pill" data-i18n="loading">Loading</span></div>
+        <dl>
+          <div><dt data-i18n="dt_wallet">Wallet</dt><dd id="wallet-address" data-i18n="not_connected">Not connected</dd></div>
+          <div><dt data-i18n="dt_wallet_chain">Wallet network</dt><dd id="wallet-chain" data-i18n="not_connected">Not connected</dd></div>
+          <div><dt data-i18n="dt_mode">Mode</dt><dd id="mode">—</dd></div>
+          <div><dt data-i18n="dt_owner">Configured owner</dt><dd id="owner">—</dd></div>
+          <div><dt>chain ID</dt><dd id="chain">—</dd></div>
+          <div><dt>TestUSD</dt><dd id="token">—</dd></div>
+          <div><dt>Executor</dt><dd id="executor">—</dd></div>
+          <div><dt>Payee</dt><dd id="payee">—</dd></div>
+          <div><dt>Token balance</dt><dd id="balance">—</dd></div>
+          <div><dt data-i18n="dt_terms">Budget terms</dt><dd id="terms">—</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </div>
+
   <main>
-    <section class="intro">
-      <p class="eyebrow" data-i18n="eyebrow">External wallet authorization · every step is an explicit click</p>
-      <h1><span data-i18n="hero_line1">Your wallet,</span><br><span data-i18n="hero_line2">your budget boundary.</span></h1>
-      <p data-i18n="intro">Use the injected OKX wallet to sign your identity, a business budget and a finite TestUSD allowance, then buy a CSV reconciliation report.</p>
-      <p class="note" data-i18n="intro_note">Public testnet (chain ID at top right) · TestUSD has six decimals · test assets have no monetary value. The OKX wallet does all signing; this page never asks for or stores wallet secrets or recovery phrases.</p>
-      <div class="wallet-actions">
-        <button id="connect" data-i18n="connect">Connect OKX wallet</button>
-        <button id="switch-network" class="quiet" data-i18n="switch_network">Switch / add testnet</button>
-      </div>
-      <p id="wallet-help" class="note" data-i18n="wallet_help">Open this localhost page in a browser with the OKX extension installed.</p>
+    <section class="metrics" aria-label="Budget">
+      <div class="metric"><span class="metric-label" data-i18n="metric_cap">Budget cap</span><strong id="metric-cap">—</strong></div>
+      <div class="metric"><span class="metric-label" data-i18n="metric_per">Per payment limit</span><strong id="metric-per">—</strong></div>
+      <div class="metric"><span class="metric-label" data-i18n="metric_price">Service price</span><strong id="metric-price">—</strong></div>
+      <div class="metric highlight"><span class="metric-label" data-i18n="metric_spent">Verified spend</span><strong id="metric-spent">—</strong></div>
+      <div class="metric"><span class="metric-label" data-i18n="metric_orders">Orders · by agent</span><strong id="metric-orders">—</strong></div>
+      <div class="metric"><span class="metric-label" data-i18n="metric_expiry">Mandate expires in</span><strong id="metric-expiry">—</strong></div>
     </section>
 
-    <aside class="status-card">
-      <div class="heading"><h2 data-i18n="status_heading">Deployment status</h2><span id="phase" data-i18n="loading">Loading</span></div>
-      <dl>
-        <div><dt data-i18n="dt_wallet">Wallet</dt><dd id="wallet-address" data-i18n="not_connected">Not connected</dd></div>
-        <div><dt data-i18n="dt_wallet_chain">Wallet network</dt><dd id="wallet-chain" data-i18n="not_connected">Not connected</dd></div>
-        <div><dt data-i18n="dt_mode">Mode</dt><dd id="mode">—</dd></div>
-        <div><dt data-i18n="dt_owner">Configured owner</dt><dd id="owner">—</dd></div>
-        <div><dt>chain ID</dt><dd id="chain">—</dd></div>
-        <div><dt>TestUSD</dt><dd id="token">—</dd></div>
-        <div><dt>Executor</dt><dd id="executor">—</dd></div>
-        <div><dt>Payee</dt><dd id="payee">—</dd></div>
-        <div><dt>Token balance</dt><dd id="balance">—</dd></div>
-        <div><dt data-i18n="dt_terms">Budget terms</dt><dd id="terms">—</dd></div>
-      </dl>
-    </aside>
+    <section class="flow-section" id="flow">
+      <div class="heading"><h2 data-i18n="flow_heading">How every payment stays accountable</h2><span data-i18n="flow_sub">Live: follows the latest order</span></div>
+      <ol class="flow">
+        <li id="flow-owner" data-state="idle"><span class="flow-index">1</span><strong data-i18n="flow_owner">Owner wallet</strong><span class="flow-sub" data-i18n="flow_owner_sub">Signs identity and budget</span></li>
+        <li id="flow-mandate" data-state="idle"><span class="flow-index">2</span><strong data-i18n="flow_mandate">Signed mandate</strong><span class="flow-sub" data-i18n="flow_mandate_sub">Total, per-payment limit, expiry</span></li>
+        <li id="flow-agent" data-state="idle"><span class="flow-index">3</span><strong data-i18n="flow_agent">AI agent · MCP</strong><span class="flow-sub" data-i18n="flow_agent_sub">Searches, quotes and buys</span></li>
+        <li id="flow-policy" data-state="idle"><span class="flow-index">4</span><strong data-i18n="flow_policy">Core policy</strong><span class="flow-sub" data-i18n="flow_policy_sub">Reserves budget before paying</span></li>
+        <li id="flow-kms" data-state="idle"><span class="flow-index">5</span><strong data-i18n="flow_kms">KMS signer</strong><span class="flow-sub" data-i18n="flow_kms_sub">Execution key never leaves KMS</span></li>
+        <li id="flow-chain" data-state="idle"><span class="flow-index">6</span><strong data-i18n="flow_chain">On-chain payment</strong><span class="flow-sub" data-i18n="flow_chain_sub">Executor enforces the grant</span></li>
+        <li id="flow-finality" data-state="idle"><span class="flow-index">7</span><strong data-i18n="flow_finality">Finality check</strong><span class="flow-sub" data-i18n="flow_finality_sub">Two RPCs and CometBFT agree</span></li>
+        <li id="flow-delivery" data-state="idle"><span class="flow-index">8</span><strong data-i18n="flow_delivery">Delivery</strong><span class="flow-sub" data-i18n="flow_delivery_sub">Same order, never charged twice</span></li>
+      </ol>
+      <p id="flow-caption" class="flow-caption" role="status" data-i18n="flow_waiting_owner">Waiting for the owner to finish authorization.</p>
+    </section>
 
-    <section class="onboarding">
-      <div class="heading"><h2 data-i18n="onboarding_heading">Authorization steps</h2><span data-i18n="onboarding_note">Current phase comes from Core</span></div>
+    <section class="onboarding" id="authorize">
+      <div class="heading"><h2 data-i18n="onboarding_heading">Owner authorization</h2><span data-i18n="onboarding_note">Current phase comes from Core</span></div>
       <div class="steps">
-        <button id="wallet-verify" disabled data-i18n="step_wallet">1 · Verify wallet identity</button>
-        <button id="grant-verify" disabled data-i18n="step_grant">2 · Sign business budget</button>
-        <button id="budget-bind" disabled data-i18n="step_budget">3 · Bind on-chain budget</button>
-        <button id="allowance-approve" disabled data-i18n="step_allowance">4 · Approve 1.00 TestUSD</button>
+        <div class="step" id="step-wallet" data-state="todo">
+          <div class="step-top"><span class="step-index">1</span><span class="step-status" id="step-wallet-status" data-i18n="step_todo">Locked</span></div>
+          <p data-i18n="step_wallet_desc">Sign a challenge to prove you own the configured wallet.</p>
+          <button id="wallet-verify" disabled data-i18n="step_wallet">Verify wallet identity</button>
+        </div>
+        <div class="step" id="step-core_grant" data-state="todo">
+          <div class="step-top"><span class="step-index">2</span><span class="step-status" id="step-core_grant-status" data-i18n="step_todo">Locked</span></div>
+          <p data-i18n="step_grant_desc">Sign the business budget: total, per-payment limit and expiry.</p>
+          <button id="grant-verify" disabled data-i18n="step_grant">Sign business budget</button>
+        </div>
+        <div class="step" id="step-budget_grant" data-state="todo">
+          <div class="step-top"><span class="step-index">3</span><span class="step-status" id="step-budget_grant-status" data-i18n="step_todo">Locked</span></div>
+          <p data-i18n="step_budget_desc">Bind the same budget to the on-chain executor contract.</p>
+          <button id="budget-bind" disabled data-i18n="step_budget">Bind on-chain budget</button>
+        </div>
+        <div class="step" id="step-allowance" data-state="todo">
+          <div class="step-top"><span class="step-index">4</span><span class="step-status" id="step-allowance-status" data-i18n="step_todo">Locked</span></div>
+          <p data-i18n="step_allowance_desc">Approve a finite TestUSD allowance for the executor only.</p>
+          <button id="allowance-approve" disabled data-i18n="step_allowance">Approve 1.00 TestUSD</button>
+        </div>
       </div>
-      <div class="allowance-recovery">
+      <details class="allowance-recovery">
+        <summary data-i18n="allowance_recovery">Re-verify an existing allowance transaction</summary>
         <label for="allowance-hash" data-i18n="allowance_hash_label">Existing allowance transaction hash (re-verification only)</label>
         <input id="allowance-hash" inputmode="text" autocomplete="off" placeholder="0x…">
         <button id="allowance-verify" class="quiet" disabled data-i18n="allowance_verify">Re-verify the same allowance transaction</button>
-      </div>
+      </details>
       <p id="allowance-status" class="note" data-i18n="allowance_none">Not approved</p>
     </section>
 
-    <section class="work">
-      <div class="heading"><h2 data-i18n="work_heading">CSV reconciliation report</h2><span id="service-price">Fixed-price service · — TestUSD</span></div>
+    <section class="catalog" id="services">
+      <div class="heading"><h2 data-i18n="catalog_heading">Service catalogue</h2><span data-i18n="catalog_sub">Listed by the marketplace · your mandate decides what can be paid</span></div>
+      <p data-i18n="catalog_desc">An agent can discover every service, but Core only pays for what your signed mandate covers. Try an outside service to watch Core refuse it; nothing is signed or paid.</p>
+      <ul id="catalog-list" class="catalog-list"></ul>
+    </section>
+
+    <section class="work" id="buy">
+      <div class="heading"><h2 data-i18n="work_heading">CSV reconciliation report</h2><span id="service-price" class="pill">Fixed-price service · — TestUSD</span></div>
+      <p data-i18n="work_desc">Buy it yourself here, or let an MCP agent buy it. Both go through the same Core checks.</p>
       <label for="csv" data-i18n="csv_label">Transactions</label>
-      <textarea id="csv" spellcheck="false" rows="7">transaction_id,date,description,amount,currency,category
+      <textarea id="csv" spellcheck="false" rows="6">transaction_id,date,description,amount,currency,category
 1,2026-10-03,Sale,10.00,USD,sales
 2,2026-10-03,Fee,-2.00,USD,fees</textarea>
       <div class="actions">
         <button id="preview" disabled data-i18n="preview">Get a quote</button>
         <button id="execute" disabled data-i18n="buy">Buy</button>
       </div>
-      <p id="message" role="status" aria-live="polite" data-i18n="connecting">Connecting to the local session…</p>
+      <p id="message" class="message" role="status" aria-live="polite" data-i18n="connecting">Connecting to the local session…</p>
+    </section>
+
+    <section class="activity" id="activity">
+      <div class="heading"><h2 data-i18n="activity_heading">Agent activity</h2><span data-i18n="activity_sub">Orders from this page or an MCP agent</span></div>
+      <p data-i18n="activity_desc">An agent connected over MCP buys inside the budget you authorized above, without asking you to click. Its orders appear here; open one to see its payment and report.</p>
+      <ul id="activity-list" class="activity-list"></ul>
+      <p id="activity-empty" class="note" data-i18n="activity_empty">No orders yet. Orders placed here or by an MCP agent appear in this list.</p>
+      <div class="actions">
+        <button id="activity-refresh" class="quiet" data-i18n="activity_refresh">Refresh</button>
+      </div>
     </section>
 
     <section class="result">
-      <div class="heading"><h2 data-i18n="result_heading">Order and result</h2><span id="purchase-status" data-i18n="no_order">No order yet</span></div>
+      <div class="heading"><h2 data-i18n="result_heading">Order and result</h2><span id="purchase-status" class="pill" data-i18n="no_order">No order yet</span></div>
       <label for="purchase-id" data-i18n="purchase_id_label">Order ID (query the same order)</label>
       <input id="purchase-id" inputmode="text" autocomplete="off" placeholder="Shown after purchase" data-i18n-placeholder="purchase_id_placeholder">
       <div class="actions">
@@ -83,9 +153,23 @@
         <button id="purchase-recover" class="quiet" disabled data-i18n="purchase_recover">Recover delivery of the same order</button>
       </div>
       <p data-i18n="recover_note">If payment succeeded but delivery failed, only this order's delivery is recovered; you are never charged again.</p>
-      <pre id="result" data-i18n="result_placeholder">The report appears after the payment is confirmed and delivered.</pre>
-      <div id="tx-links" class="tx-links"></div>
-      <pre id="commerce" data-i18n="no_snapshot">No order snapshot yet</pre>
+      <div class="result-grid">
+        <pre id="result" data-i18n="result_placeholder">The report appears after the payment is confirmed and delivered.</pre>
+        <div>
+          <div id="tx-links" class="tx-links"></div>
+          <pre id="commerce" data-i18n="no_snapshot">No order snapshot yet</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="guarantees">
+      <div class="heading"><h2 data-i18n="guarantees_heading">What the agent cannot do</h2><span data-i18n="guarantees_sub">Enforced by Core, the executor contract and independent verification</span></div>
+      <div class="guarantee-grid">
+        <div class="guarantee"><strong data-i18n="g_mandate">Spend without your signature</strong><p data-i18n="g_mandate_desc">A chat confirmation never replaces a valid wallet signature. Core checks every purchase against the signed mandate.</p></div>
+        <div class="guarantee"><strong data-i18n="g_limits">Exceed the limits</strong><p data-i18n="g_limits_desc">The executor contract enforces the per-payment limit and the total budget on chain, even if the agent misbehaves.</p></div>
+        <div class="guarantee"><strong data-i18n="g_finality">Fake a payment</strong><p data-i18n="g_finality_desc">A payment counts only after two EVM RPCs and an independent CometBFT node agree on the same final block.</p></div>
+        <div class="guarantee"><strong data-i18n="g_twice">Charge twice</strong><p data-i18n="g_twice_desc">Retries recover the same order. A paid purchase whose delivery failed is never paid again.</p></div>
+      </div>
     </section>
 
     <section class="revoke">

@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'apps/marketplace'))
-from examples.monad_commerce.public_runtime import PublicCommerceRuntime
+from examples.monad_commerce.catalog import ShowcaseCommerceRuntime
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
                     with socket.socket() as sock:
                         sock.bind(('127.0.0.1', 0))
                         port = sock.getsockname()[1]
-                    runtime = PublicCommerceRuntime(Path(sys.argv[1]), port, args)
+                    runtime = ShowcaseCommerceRuntime(Path(sys.argv[1]), port, args)
                     runtime.__enter__()
                     result = {'status': 'ready', 'mode': runtime.merchant.settlement_mode}
                 elif runtime is not None and method in {'search', 'details', 'preview', 'execute', 'purchase', 'recover_purchase', 'snapshot', 'revoke', 'onboarding_status'}:
