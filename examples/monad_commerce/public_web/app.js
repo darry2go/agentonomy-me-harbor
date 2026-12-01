@@ -62,6 +62,10 @@
     purchaseState: null,
     purchaseSettlement: null,
     purchaseServiceMode: null,
+    purchasePendingTxHash: null,
+    paying: false,
+    reconcileTimer: null,
+    reconcileAttempts: 0,
     coreRevoked: false,
     revokePrepared: false,
     revokeTransaction: null,
@@ -119,9 +123,35 @@
     return typeof value === "string" && /^0x[0-9a-fA-F]{64}$/.test(value) ? value.toLowerCase() : null;
   }
 
+  // A paid order is reconciled automatically only in the states the server's
+  // recovery accepts; recovery re-checks the original payment and never pays again.
+  const RECONCILE_STATES = ["payment_submitted", "paid_but_undelivered"];
+  const RECONCILE_DELAY_MS = 15000;
+  const RECONCILE_MAX_ATTEMPTS = 40;
+
+  function servicePrice() {
+    const terms = state.status && state.status.terms;
+    const price = terms && field(terms, "price");
+    return typeof price === "string" && /^\d+(\.\d+)?$/.test(price) ? price : null;
+  }
+
+  function servicePriceAtomic() {
+    const price = servicePrice();
+    if (!price) return null;
+    const [whole, fraction = ""] = price.split(".");
+    if (fraction.length > TOKEN_DECIMALS) return null;
+    return (BigInt(whole) * 10n ** BigInt(TOKEN_DECIMALS)
+      + BigInt(fraction.padEnd(TOKEN_DECIMALS, "0"))).toString();
+  }
+
+  function priceLabel() {
+    return `${servicePrice() || "—"} TestUSD`;
+  }
+
   function verifiedPurchaseSettlement(value) {
     if (!value || typeof value !== "object") return null;
     const transactionHash = hash(value.transaction_hash);
+    const expectedAmount = servicePriceAtomic();
     const expectedToken = normalizeAddress(state.status && state.status.token);
     if (
       !transactionHash ||
@@ -131,7 +161,8 @@
       parseChainId(value.chain_id) !== parseChainId(state.status.chain_id) ||
       value.receipt_status !== 1 ||
       value.two_rpc_verified !== true ||
-      String(value.amount_atomic) !== "300000" ||
+      !expectedAmount ||
+      String(value.amount_atomic) !== expectedAmount ||
       !expectedToken ||
       normalizeAddress(value.token) !== expectedToken
     ) return null;
@@ -144,7 +175,7 @@
       ? `；报告含历史环境标签，实际付款以已复验的 ${networkLabel()} 回执为准`
       : "";
     const network = activeNetwork();
-    return `付款已复验 · ${network.label} ${network.id} · 0.30 TestUSD · 付款交易 ${state.purchaseSettlement.transaction_hash}${note}`;
+    return `付款已复验 · ${network.label} ${network.id} · ${priceLabel()} · 付款交易 ${state.purchaseSettlement.transaction_hash}${note}`;
   }
 
   function provider() {
@@ -743,6 +774,14 @@
     if (result && typeof result.preview_id === "string" && result.preview_id) state.previewId = result.preview_id;
     state.purchaseState = result && (result.state || result.status) || null;
     state.purchaseSettlement = verifiedPurchaseSettlement(result && result.settlement);
+    const settlement = result && result.settlement;
+    // Only an explicitly pending payment of an order awaiting reconciliation is
+    // shown before verification; an inconsistent settlement is never linked.
+    state.purchasePendingTxHash = !state.purchaseSettlement && settlement && typeof settlement === "object"
+      && settlement.status === "pending" && settlement.verified === false
+      && RECONCILE_STATES.includes(state.purchaseState)
+      ? hash(settlement.transaction_hash) || null
+      : null;
     const stateText = state.purchaseState || "尚未创建订单";
     text("purchase-status", stateText);
     const purchaseInput = $("purchase-id");
@@ -756,15 +795,57 @@
     return result;
   }
 
+  function stopReconcile() {
+    if (state.reconcileTimer !== null && typeof clearTimeout === "function") clearTimeout(state.reconcileTimer);
+    state.reconcileTimer = null;
+  }
+
+  function scheduleReconcile() {
+    stopReconcile();
+    if (typeof setTimeout !== "function") return;
+    if (!state.purchaseId || !RECONCILE_STATES.includes(state.purchaseState)) {
+      state.reconcileAttempts = 0;
+      return;
+    }
+    if (state.reconcileAttempts >= RECONCILE_MAX_ATTEMPTS) {
+      setMessage("付款仍未完成最终确认；可稍后点击“恢复同一订单交付”，只会复验原付款，不会再次扣款。");
+      return;
+    }
+    state.reconcileTimer = setTimeout(async () => {
+      state.reconcileTimer = null;
+      state.reconcileAttempts += 1;
+      const result = await recoverPurchase();
+      // Another action was running: try again later on the same order.
+      if (result === null && state.reconcileTimer === null) scheduleReconcile();
+    }, RECONCILE_DELAY_MS);
+  }
+
+  function purchaseProgressMessage(result) {
+    const current = result && (result.state || result.status);
+    if (current === "delivered") return "报告已交付。重复查询同一订单不会再次扣款。";
+    if (RECONCILE_STATES.includes(current) && state.purchasePendingTxHash) {
+      return `付款已上链：${state.purchasePendingTxHash}。正在等待 EVM 与 CometBFT 共同确认，确认后自动交付同一订单，不会再次付款。`;
+    }
+    if (current === "paid_but_undelivered") return "付款已确认，正在自动重试同一订单的交付，不会再次扣款。";
+    return "订单仍在处理；请查询／恢复同一订单，不要创建新的付款。";
+  }
+
   async function executePurchase() {
     return run(async () => {
       if (!state.previewId) throw new Error("preview required");
-      const result = await request("/api/execute", "POST", {preview_id: state.previewId});
-      updatePurchase(result);
-      setMessage(result && (result.state === "delivered" || result.status === "delivered")
-        ? "报告已交付。重复查询同一订单不会再次扣款。"
-        : "订单仍在处理；请查询／恢复同一订单，不要创建新的付款。");
-      return result;
+      state.paying = true;
+      setMessage("正在支付：Core 检查预算，KMS 签名并由 relayer 广播交易……");
+      render();
+      try {
+        const result = await request("/api/execute", "POST", {preview_id: state.previewId});
+        updatePurchase(result);
+        setMessage(purchaseProgressMessage(result));
+        state.reconcileAttempts = 0;
+        scheduleReconcile();
+        return result;
+      } finally {
+        state.paying = false;
+      }
     });
   }
 
@@ -787,8 +868,9 @@
       updatePurchase(result);
       setMessage(result && result.state === "delivered"
         ? "原订单报告已恢复交付；不会再次扣款。"
-        : "原订单已保留付款证据，交付仍待完成；可继续恢复同一订单。",
+        : purchaseProgressMessage(result),
       );
+      scheduleReconcile();
       return result;
     });
   }
@@ -953,6 +1035,8 @@
       text("balance", field(current, "balance", "token_balance", "token_balance_display"));
       text("phase", state.phase);
       const terms = current.terms || {};
+      text("service-price", `固定服务 · ${priceLabel()}`);
+      text("execute", state.paying ? "支付中…" : `确认购买 · ${priceLabel()}`);
       text("terms", `总额 ${field(terms, "total") || "—"} · 单笔 ${field(terms, "per_payment") || "—"} · 服务 ${field(terms, "price") || "—"} TestUSD`);
       const commerce = current.commerce;
       const commerceNode = $("commerce");
@@ -983,7 +1067,8 @@
     // after a wallet event or a reload; this never initiates another send.
     action("allowance-verify", !(state.allowanceTxHash || enteredAllowanceHash));
     action("preview", !state.connected || phase !== "ready" || !!state.previewId);
-    action("execute", !state.previewId || !!state.purchaseState && ["delivered", "paid_but_undelivered"].includes(state.purchaseState));
+    action("execute", state.paying || !state.previewId
+      || !!state.purchaseState && ["delivered", ...RECONCILE_STATES].includes(state.purchaseState));
     const purchaseInput = $("purchase-id");
     const purchaseId = purchaseInput && purchaseInput.value ? purchaseInput.value.trim() : state.purchaseId;
     action("purchase-query", !purchaseId);
@@ -998,6 +1083,8 @@
     if (revokeHash && state.revokeTxHash && !revokeHash.value) revokeHash.value = state.revokeTxHash;
     if (state.purchaseSettlement) {
       addTxLink("tx-links", state.purchaseSettlement.transaction_hash);
+    } else if (state.purchasePendingTxHash) {
+      addTxLink("tx-links", state.purchasePendingTxHash);
     } else {
       if (state.allowanceTxHash) addTxLink("tx-links", state.allowanceTxHash);
       if (state.revokeTxHash) addTxLink("tx-links", state.revokeTxHash);

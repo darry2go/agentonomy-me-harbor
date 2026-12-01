@@ -59,14 +59,14 @@
     </section>
 
     <section class="work">
-      <div class="heading"><h2>CSV 对账报告</h2><span>固定服务 · 0.30 TestUSD</span></div>
+      <div class="heading"><h2>CSV 对账报告</h2><span id="service-price">固定服务 · — TestUSD</span></div>
       <label for="csv">交易记录</label>
       <textarea id="csv" spellcheck="false" rows="7">transaction_id,date,description,amount,currency,category
 1,2026-10-03,Sale,10.00,USD,sales
 2,2026-10-03,Fee,-2.00,USD,fees</textarea>
       <div class="actions">
         <button id="preview" disabled>查看本次报价</button>
-        <button id="execute" disabled>确认购买 · 0.30 TestUSD</button>
+        <button id="execute" disabled>确认购买</button>
       </div>
       <p id="message" role="status" aria-live="polite">正在连接本地会话……</p>
     </section>
