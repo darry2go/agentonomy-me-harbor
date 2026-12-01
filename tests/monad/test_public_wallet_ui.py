@@ -104,7 +104,8 @@ async function fetch(path, options = {}) {
 }
 
 async function main() {
-  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();
@@ -208,7 +209,8 @@ def test_public_wallet_static_files_have_real_testnet_copy_and_no_secret_storage
     js = UI_SOURCE.read_text()
 
     # The network name is rendered from the server's configured chain (Monad or ME).
-    assert "公共测试网" in html and 'id="network-label"' in html
+    # The page is English by default; these Chinese-copy tests run with ?lang=zh.
+    assert "Public testnet" in html and "公共测试网" in js and 'id="network-label"' in html
     assert "Monad Testnet" in js and "ME Testnet" in js
     assert "no monetary value" in html
     assert "localStorage" not in js
@@ -285,7 +287,8 @@ const document = {
   addEventListener() {},
 };
 async function main() {
-  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();
@@ -375,7 +378,8 @@ async function fetch(path, options = {}) {
 const document = {readyState: 'complete', getElementById(id) { return nodes[id]; },
   createElement(tag) { return {tag, textContent: '', href: '', target: '', rel: '', replaceChildren() {}}; }, addEventListener() {}};
 async function main() {
-  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();
@@ -586,7 +590,8 @@ async function fetch(path, options = {}) {
 const document = {readyState: 'complete', getElementById(id) { return nodes[id]; },
   createElement() { return {textContent: '', replaceChildren() {}}; }, addEventListener() {}};
 async function main() {
-  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();
@@ -671,7 +676,8 @@ async function fetch(path, options = {}) {
 const document = {readyState: 'complete', getElementById(id) { return nodes[id]; },
   createElement() { return {textContent: '', replaceChildren() {}}; }, addEventListener() {}};
 async function main() {
-  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();
@@ -760,7 +766,8 @@ async function fetch(path, options = {}) {
 const document = {readyState: 'complete', getElementById(id) { return nodes[id]; },
   createElement() { return {textContent: '', replaceChildren() {}}; }, addEventListener() {}};
 async function main() {
-  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider}};
+  const context = {console, document, fetch, TextEncoder, window: {okxwallet: provider},
+    location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();

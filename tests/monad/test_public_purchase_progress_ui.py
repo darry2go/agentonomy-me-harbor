@@ -76,7 +76,8 @@ async function fire() {
 }
 async function main() {
   const context = {console, document, fetch, TextEncoder, setTimeout, clearTimeout,
-                   crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider}};
+                   crypto: {randomUUID: () => 'id-1'}, window: {okxwallet: provider},
+                   location: {search: '?lang=zh'}};
   vm.runInNewContext(source, context, {filename: 'app.js'});
   const ui = context.PublicWalletUI;
   await ui.init();

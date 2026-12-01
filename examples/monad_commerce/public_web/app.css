@@ -36,6 +36,15 @@ header a {
 
 header a span { display: block; font-size: 13px; font-weight: 400; letter-spacing: 1px; }
 .mode { background: var(--mint); border-radius: 6px; font-size: 12px; padding: 6px 12px; }
+.header-tools { align-items: center; display: flex; gap: 12px; }
+header a.lang-switch {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  padding: 5px 10px;
+}
 
 main {
   display: grid;

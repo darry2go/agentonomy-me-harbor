@@ -41,6 +41,253 @@
     },
   };
 
+  // Display text only. English is the default; ?lang=zh switches to Chinese.
+  // Nothing is stored in the browser; the choice lives in the page URL.
+  const MESSAGES = {
+    en: {
+      title: "Agentonomy · Testnet wallet authorization",
+      network_loading: "Loading network",
+      eyebrow: "External wallet authorization · every step is an explicit click",
+      hero_line1: "Your wallet,",
+      hero_line2: "your budget boundary.",
+      intro: "Use the injected OKX wallet to sign your identity, a business budget and a finite TestUSD allowance, then buy a CSV reconciliation report.",
+      intro_note: "Public testnet (chain ID at top right) · TestUSD has six decimals · test assets have no monetary value. The OKX wallet does all signing; this page never asks for or stores wallet secrets or recovery phrases.",
+      connect: "Connect OKX wallet",
+      switch_network: "Switch / add testnet",
+      wallet_help: "Open this localhost page in a browser with the OKX extension installed.",
+      status_heading: "Deployment status",
+      loading: "Loading",
+      dt_wallet: "Wallet",
+      dt_wallet_chain: "Wallet network",
+      dt_mode: "Mode",
+      dt_owner: "Configured owner",
+      dt_terms: "Budget terms",
+      not_connected: "Not connected",
+      onboarding_heading: "Authorization steps",
+      onboarding_note: "Current phase comes from Core",
+      step_wallet: "1 · Verify wallet identity",
+      step_grant: "2 · Sign business budget",
+      step_budget: "3 · Bind on-chain budget",
+      step_allowance: "4 · Approve 1.00 TestUSD",
+      allowance_hash_label: "Existing allowance transaction hash (re-verification only)",
+      allowance_verify: "Re-verify the same allowance transaction",
+      allowance_none: "Not approved",
+      allowance_pending: "Awaiting verification",
+      allowance_verified: "Verified",
+      work_heading: "CSV reconciliation report",
+      csv_label: "Transactions",
+      preview: "Get a quote",
+      buy: "Buy",
+      buy_price: "Buy · {price}",
+      paying: "Paying…",
+      service_price: "Fixed-price service · {price}",
+      terms: "Total {total} · per payment {per_payment} · service {price} TestUSD",
+      connecting: "Connecting to the local session…",
+      result_heading: "Order and result",
+      no_order: "No order yet",
+      purchase_id_label: "Order ID (query the same order)",
+      purchase_id_placeholder: "Shown after purchase",
+      purchase_query: "Query this order",
+      purchase_recover: "Recover delivery of the same order",
+      recover_note: "If payment succeeded but delivery failed, only this order's delivery is recovered; you are never charged again.",
+      result_placeholder: "The report appears after the payment is confirmed and delivered.",
+      no_snapshot: "No order snapshot yet",
+      revoke_heading: "Revoke authorization",
+      revoke_sub: "Core and chain confirm separately",
+      revoke_desc: "Revoking first records the business state in Core, then the wallet sends the executor's revoke transaction. It shows as complete only after both are confirmed.",
+      revoke_prepare: "Prepare revoke (Core first)",
+      revoke_chain: "Send on-chain revoke",
+      revoke_verify: "Re-verify on-chain revoke",
+      revoke_hash_label: "Existing on-chain revoke hash (re-verification only)",
+      dt_core_state: "Core status",
+      dt_chain_state: "On-chain status",
+      core_revoked: "Core revoked",
+      core_not_revoked: "Core not revoked",
+      core_pending: "Core status pending",
+      chain_revoked: "On-chain revoke confirmed",
+      chain_pending: "On-chain revoke pending",
+      footer: "This is a real wallet authorization flow on a public testnet; TestUSD has no monetary value. Every signature and transaction requires an explicit click; a wallet rejection, account change or network change never continues to the next step automatically.",
+      lang_switch: "中文",
+      target_network: "the target testnet",
+      settled_note: "; the report carries a historical environment label, the verified {network} receipt is authoritative",
+      settled: "Payment verified · {network} {id} · {price} · payment transaction {hash}{note}",
+      err_cancelled: "Cancelled by the user; the current step is unchanged.",
+      err_add_network: "{network} is not in the wallet yet; click “Switch / add testnet”.",
+      err_not_found: "Record not found; keep the original order reference and retry.",
+      err_confirming: "The on-chain state is still confirming; retry the same verification shortly.",
+      err_generic: "The action did not complete; check the wallet connection and current phase, then retry.",
+      wallet_changed: "The wallet account or network changed; pending steps were cleared.",
+      no_wallet: "No OKX wallet detected. Open this localhost page in a browser with the OKX extension installed.",
+      wallet_connected: "Wallet connected. Complete the authorization one phase at a time.",
+      wallet_mismatch: "The wallet account or network does not match the configured {network}.",
+      network_switched: "Network switched; reconnect the wallet to continue.",
+      wallet_verified: "Wallet identity verified.",
+      grant_verified: "Business budget authorization verified.",
+      budget_bound: "On-chain budget authorization bound.",
+      allowance_unavailable: "Allowance status is unavailable; the original transaction hash is kept, retry the verification.",
+      allowance_retry: "The allowance transaction still awaits on-chain verification; the original hash is kept, retry the same verification.",
+      allowance_rejected: "Allowance evidence rejected; enter the correct transaction hash and verify again. Nothing is resent automatically.",
+      allowance_ok: "1.00 TestUSD allowance independently verified.",
+      allowance_sent: "Allowance transaction sent and awaiting on-chain verification; retrying uses the same hash and never sends again.",
+      quote_fixed: "Quote fixed. After you buy, only this same order is ever recovered; you are never charged twice.",
+      query_or_recover: "Query or recover the current order.",
+      reconcile_timeout: "The payment is not final yet; click “Recover delivery of the same order” later. It only re-checks the original payment and never charges again.",
+      delivered: "Report delivered. Querying the same order again never charges again.",
+      payment_onchain: "Payment is on chain: {hash}. Waiting for EVM and CometBFT to agree on finality; the same order is then delivered automatically, with no new payment.",
+      paid_retrying: "Payment confirmed; retrying delivery of the same order automatically, with no new charge.",
+      order_processing: "The order is still processing; query or recover the same order, do not create a new payment.",
+      paying_progress: "Paying: Core checks the budget, KMS signs and the relayer broadcasts the transaction…",
+      recovered: "The original order's report was delivered; no new charge.",
+      revoke_core_hash: "Core revoked; the original on-chain revoke hash can still be verified independently.",
+      revoke_core_prepared: "Core processed the revoke first; send the on-chain revoke, then verify it independently.",
+      revoke_core_done: "Core revoke processed; there is no on-chain transaction to send.",
+      revoke_unavailable: "On-chain revoke status is unavailable; the original transaction hash is kept, retry the verification.",
+      revoke_retry: "Core revoked; the chain still awaits verification. The original hash is kept, retry the same verification.",
+      revoke_rejected: "On-chain revoke evidence rejected; enter the correct transaction hash and verify again.",
+      revoke_both: "Core and on-chain revokes are both independently confirmed.",
+      revoke_pending_chain: "Core revoked; the chain still awaits verification, retry the same transaction.",
+      ready_prompt: "Connect the configured OKX owner wallet; every signature and transaction needs an explicit click.",
+    },
+    zh: {
+      title: "Agentonomy · 测试网钱包授权",
+      network_loading: "读取网络中",
+      eyebrow: "外部钱包授权 · 明确点击每一步",
+      hero_line1: "你的钱包，",
+      hero_line2: "你的预算边界。",
+      intro: "使用 OKX 注入钱包签名身份、业务预算和有限的 TestUSD allowance，再购买一份 CSV 对账报告。",
+      intro_note: "公共测试网（链 ID 见右上角）· TestUSD 六位精度 · 测试资产无货币价值 (no monetary value)。签名由 OKX 钱包完成；页面不会索要或保存私钥、助记词。",
+      connect: "连接 OKX 钱包",
+      switch_network: "切换／添加测试网",
+      wallet_help: "请使用安装 OKX 扩展的浏览器打开此 localhost 页面。",
+      status_heading: "部署状态",
+      loading: "读取中",
+      dt_wallet: "钱包",
+      dt_wallet_chain: "钱包网络",
+      dt_mode: "模式",
+      dt_owner: "配置 owner",
+      dt_terms: "预算条款",
+      not_connected: "未连接",
+      onboarding_heading: "授权步骤",
+      onboarding_note: "当前阶段由 Core 返回",
+      step_wallet: "1 · 验证钱包身份",
+      step_grant: "2 · 签署业务预算",
+      step_budget: "3 · 绑定链上预算",
+      step_allowance: "4 · 授权 1.00 TestUSD",
+      allowance_hash_label: "已有 allowance 交易哈希（仅用于重试复验）",
+      allowance_verify: "复验同一 allowance 交易",
+      allowance_none: "未授权",
+      allowance_pending: "等待复验",
+      allowance_verified: "已复验",
+      work_heading: "CSV 对账报告",
+      csv_label: "交易记录",
+      preview: "查看本次报价",
+      buy: "确认购买",
+      buy_price: "确认购买 · {price}",
+      paying: "支付中…",
+      service_price: "固定服务 · {price}",
+      terms: "总额 {total} · 单笔 {per_payment} · 服务 {price} TestUSD",
+      connecting: "正在连接本地会话……",
+      result_heading: "订单与结果",
+      no_order: "尚未创建订单",
+      purchase_id_label: "订单 ID（查询同一订单）",
+      purchase_id_placeholder: "购买后显示",
+      purchase_query: "查询当前订单",
+      purchase_recover: "恢复同一订单交付",
+      recover_note: "已付款但交付失败时，只恢复这个订单的交付，不会再次扣款。",
+      result_placeholder: "报告将在付款确认并交付后显示。",
+      no_snapshot: "暂无订单快照",
+      revoke_heading: "撤销授权",
+      revoke_sub: "Core 与链上分别确认",
+      revoke_desc: "撤销会先由 Core 记录业务状态，再由钱包发送 executor 的 revoke 交易。两边都确认后才显示完成。",
+      revoke_prepare: "准备撤销（Core 先行）",
+      revoke_chain: "发送链上撤销",
+      revoke_verify: "复验链上撤销",
+      revoke_hash_label: "已有链上撤销哈希（仅用于重试复验）",
+      dt_core_state: "Core 状态",
+      dt_chain_state: "链上状态",
+      core_revoked: "Core 已撤销",
+      core_not_revoked: "Core 未撤销",
+      core_pending: "Core 状态待确认",
+      chain_revoked: "链上撤销已确认",
+      chain_pending: "链上撤销待确认",
+      footer: "这是公共测试网上的真实钱包授权流程，TestUSD 没有货币价值。所有签名和交易均需明确点击；钱包拒绝、账户变化或网络变化不会自动继续下一步。",
+      lang_switch: "English",
+      target_network: "目标测试网",
+      settled_note: "；报告含历史环境标签，实际付款以已复验的 {network} 回执为准",
+      settled: "付款已复验 · {network} {id} · {price} · 付款交易 {hash}{note}",
+      err_cancelled: "用户已取消，当前步骤未改变。",
+      err_add_network: "钱包尚未添加 {network}，请点击“切换／添加网络”。",
+      err_not_found: "当前记录不存在，请保留原订单引用后重试。",
+      err_confirming: "链上状态仍在确认，请稍后重试相同验证。",
+      err_generic: "操作未完成，请检查钱包连接和当前阶段后重试。",
+      wallet_changed: "钱包账户或网络已改变，待确认步骤已清除。",
+      no_wallet: "未检测到 OKX 钱包，请使用安装 OKX 扩展的浏览器打开此 localhost 页面。",
+      wallet_connected: "钱包已连接。请按当前阶段逐步完成授权。",
+      wallet_mismatch: "钱包账户或网络不符合当前 {network} 配置。",
+      network_switched: "网络已切换，请重新连接钱包以继续。",
+      wallet_verified: "钱包身份已验证。",
+      grant_verified: "业务预算授权已验证。",
+      budget_bound: "链上预算授权已绑定。",
+      allowance_unavailable: "allowance 状态暂不可用；已保留原交易哈希，请重试复验。",
+      allowance_retry: "allowance 交易仍待链上复验；已保留原交易哈希，请重试同一验证。",
+      allowance_rejected: "allowance 证据已拒绝；请输入正确交易哈希后重新复验，不会自动重发。",
+      allowance_ok: "1.00 TestUSD allowance 已独立复验。",
+      allowance_sent: "allowance 交易已发送，等待链上复验；点击同一交易哈希重试，不会再次发送。",
+      quote_fixed: "报价已固定。确认购买后，系统只会恢复同一订单，不会重复扣款。",
+      query_or_recover: "请查询／恢复当前订单。",
+      reconcile_timeout: "付款仍未完成最终确认；可稍后点击“恢复同一订单交付”，只会复验原付款，不会再次扣款。",
+      delivered: "报告已交付。重复查询同一订单不会再次扣款。",
+      payment_onchain: "付款已上链：{hash}。正在等待 EVM 与 CometBFT 共同确认，确认后自动交付同一订单，不会再次付款。",
+      paid_retrying: "付款已确认，正在自动重试同一订单的交付，不会再次扣款。",
+      order_processing: "订单仍在处理；请查询／恢复同一订单，不要创建新的付款。",
+      paying_progress: "正在支付：Core 检查预算，KMS 签名并由 relayer 广播交易……",
+      recovered: "原订单报告已恢复交付；不会再次扣款。",
+      revoke_core_hash: "Core 已撤销；原链上撤销哈希可继续独立复验。",
+      revoke_core_prepared: "Core 已先行处理撤销；点击链上撤销后再独立复验。",
+      revoke_core_done: "Core 撤销已处理，暂无待发送的链上交易。",
+      revoke_unavailable: "链上撤销状态暂不可用；已保留原交易哈希，请重试复验。",
+      revoke_retry: "Core 已撤销；链上仍待复验，已保留原交易哈希，请重试同一验证。",
+      revoke_rejected: "链上撤销证据已拒绝；请输入正确交易哈希后重新复验。",
+      revoke_both: "Core 与链上撤销均已独立确认。",
+      revoke_pending_chain: "Core 已撤销；链上仍待复验，请重试同一交易。",
+      ready_prompt: "请连接配置的 OKX owner 钱包；所有签名和交易都需要明确点击。",
+    },
+  };
+
+  function detectLanguage() {
+    const search = typeof location !== "undefined" && location && typeof location.search === "string"
+      ? location.search : "";
+    const match = /(?:^\?|&)lang=([a-z]+)/.exec(search);
+    return match && Object.prototype.hasOwnProperty.call(MESSAGES, match[1]) ? match[1] : "en";
+  }
+
+  const LANG = detectLanguage();
+
+  function t(key, vars = {}) {
+    const template = MESSAGES[LANG][key] ?? MESSAGES.en[key] ?? key;
+    return template.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
+  }
+
+  function applyStaticText() {
+    if (typeof document === "undefined") return;
+    if (document.documentElement) document.documentElement.lang = LANG === "zh" ? "zh-CN" : "en";
+    document.title = t("title");
+    if (typeof document.querySelectorAll === "function") {
+      for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
+      for (const node of document.querySelectorAll("[data-i18n-placeholder]")) {
+        node.placeholder = t(node.dataset.i18nPlaceholder);
+      }
+    }
+    // Price labels are dynamic; show the translated placeholder until status loads.
+    text("service-price", t("service_price", {price: "— TestUSD"}));
+    text("execute", t("buy_price", {price: "— TestUSD"}));
+    const toggle = document.getElementById("lang-switch");
+    if (toggle) {
+      toggle.textContent = t("lang_switch");
+      toggle.href = LANG === "zh" ? "?lang=en" : "?lang=zh";
+    }
+  }
+
   const state = {
     status: null,
     phase: "wallet",
@@ -73,7 +320,7 @@
     revokeRejectedTxHash: null,
     chainRevoked: false,
     busy: false,
-    message: "正在连接本地会话……",
+    message: t("connecting"),
   };
 
   const $ = (id) => document.getElementById(id);
@@ -106,7 +353,7 @@
   }
 
   function networkLabel() {
-    try { return activeNetwork().label; } catch (_) { return "目标测试网"; }
+    try { return activeNetwork().label; } catch (_) { return t("target_network"); }
   }
 
 
@@ -172,10 +419,11 @@
   function purchaseSettlementSummary() {
     if (!state.purchaseSettlement) return null;
     const note = state.purchaseServiceMode === "local_anvil"
-      ? `；报告含历史环境标签，实际付款以已复验的 ${networkLabel()} 回执为准`
+      ? t("settled_note", {network: networkLabel()})
       : "";
     const network = activeNetwork();
-    return `付款已复验 · ${network.label} ${network.id} · ${priceLabel()} · 付款交易 ${state.purchaseSettlement.transaction_hash}${note}`;
+    return t("settled", {network: network.label, id: network.id, price: priceLabel(),
+      hash: state.purchaseSettlement.transaction_hash, note});
   }
 
   function provider() {
@@ -186,11 +434,11 @@
   }
 
   function friendlyError(error) {
-    if (error && error.code === 4001) return "用户已取消，当前步骤未改变。";
-    if (error && error.code === 4902) return `钱包尚未添加 ${networkLabel()}，请点击“切换／添加网络”。`;
-    if (error && error.status === 404) return "当前记录不存在，请保留原订单引用后重试。";
-    if (error && error.status === 409) return "链上状态仍在确认，请稍后重试相同验证。";
-    return "操作未完成，请检查钱包连接和当前阶段后重试。";
+    if (error && error.code === 4001) return t("err_cancelled");
+    if (error && error.code === 4902) return t("err_add_network", {network: networkLabel()});
+    if (error && error.status === 404) return t("err_not_found");
+    if (error && error.status === 409) return t("err_confirming");
+    return t("err_generic");
   }
 
   function setMessage(value) {
@@ -312,7 +560,7 @@
     }
   }
 
-  function clearPendingUi(message = "钱包账户或网络已改变，待确认步骤已清除。") {
+  function clearPendingUi(message = t("wallet_changed")) {
     state.connected = false;
     state.account = null;
     state.chainId = null;
@@ -381,16 +629,16 @@
       await refreshStatus();
       const candidate = bindProvider(provider());
       if (!candidate) {
-        setMessage("未检测到 OKX 钱包，请使用安装 OKX 扩展的浏览器打开此 localhost 页面。");
+        setMessage(t("no_wallet"));
         return false;
       }
       await ensureWalletReady({requestAccounts: true});
-      setMessage("钱包已连接。请按当前阶段逐步完成授权。");
+      setMessage(t("wallet_connected"));
       render();
       return true;
     } catch (error) {
       state.connected = false;
-      setMessage(error && error.code === 4001 ? "用户已取消，当前步骤未改变。" : `钱包账户或网络不符合当前 ${networkLabel()} 配置。`);
+      setMessage(error && error.code === 4001 ? t("err_cancelled") : t("wallet_mismatch", {network: networkLabel()}));
       render();
       return false;
     }
@@ -407,7 +655,7 @@
         if (!error || error.code !== 4902) throw error;
         await providerRequest("wallet_addEthereumChain", [network.params]);
       }
-      setMessage("网络已切换，请重新连接钱包以继续。");
+      setMessage(t("network_switched"));
       state.connected = false;
       render();
       return true;
@@ -452,7 +700,7 @@
       await ensureWalletReady();
       await request("/api/wallet/verify", "POST", {signature});
       await refreshStatus();
-      setMessage("钱包身份已验证。");
+      setMessage(t("wallet_verified"));
       return first;
     });
   }
@@ -467,7 +715,7 @@
       await ensureWalletReady();
       await request("/api/grant/verify", "POST", {signature});
       await refreshStatus();
-      setMessage("业务预算授权已验证。");
+      setMessage(t("grant_verified"));
     });
   }
 
@@ -623,7 +871,7 @@
       await ensureWalletReady();
       await request("/api/budget/bind", "POST", {signature});
       await refreshStatus();
-      setMessage("链上预算授权已绑定。");
+      setMessage(t("budget_bound"));
     });
   }
 
@@ -686,16 +934,16 @@
           // Keep its hash and let the user retry the same verification.
           state.allowanceTxHash = txHash;
           state.allowanceVerificationPending = true;
-          setMessage("allowance 状态暂不可用；已保留原交易哈希，请重试复验。");
+          setMessage(t("allowance_unavailable"));
           render();
           return null;
         }
         if (state.allowanceTxHash) {
           state.allowanceVerificationPending = true;
-          setMessage("allowance 交易仍待链上复验；已保留原交易哈希，请重试同一验证。");
+          setMessage(t("allowance_retry"));
         } else {
           state.allowanceVerificationPending = false;
-          setMessage("allowance 证据已拒绝；请输入正确交易哈希后重新复验，不会自动重发。");
+          setMessage(t("allowance_rejected"));
         }
         render();
         return null;
@@ -706,16 +954,16 @@
       state.allowanceVerificationPending = !verified && !rejected;
       if (verified) {
         await refreshStatus();
-        setMessage("1.00 TestUSD allowance 已独立复验。");
+        setMessage(t("allowance_ok"));
       } else if (rejected) {
         state.allowanceRejectedTxHash = hash(result.rejected_transaction_hash) || txHash;
         state.allowanceTxHash = null;
         state.allowanceTransaction = null;
         const input = $("allowance-hash");
         if (input) input.value = "";
-        setMessage("allowance 证据已拒绝；请输入正确交易哈希后重新复验，不会自动重发。");
+        setMessage(t("allowance_rejected"));
       } else {
-        setMessage("allowance 交易已发送，等待链上复验；点击同一交易哈希重试，不会再次发送。");
+        setMessage(t("allowance_sent"));
       }
       return result;
   }
@@ -764,7 +1012,7 @@
       const result = await request("/api/preview", "POST", {csv_text: csvText, idempotency_key: state.idempotencyKey});
       if (!result || typeof result.preview_id !== "string") throw new Error("preview invalid");
       state.previewId = result.preview_id;
-      setMessage("报价已固定。确认购买后，系统只会恢复同一订单，不会重复扣款。");
+      setMessage(t("quote_fixed"));
       return result;
     });
   }
@@ -782,7 +1030,7 @@
       && RECONCILE_STATES.includes(state.purchaseState)
       ? hash(settlement.transaction_hash) || null
       : null;
-    const stateText = state.purchaseState || "尚未创建订单";
+    const stateText = state.purchaseState || t("no_order");
     text("purchase-status", stateText);
     const purchaseInput = $("purchase-id");
     if (state.purchaseId && purchaseInput) purchaseInput.value = state.purchaseId;
@@ -791,7 +1039,7 @@
       ? output.settlement_mode
       : null;
     const resultNode = $("result");
-    if (resultNode) resultNode.textContent = output ? JSON.stringify(output, null, 2) : "请查询／恢复当前订单。";
+    if (resultNode) resultNode.textContent = output ? JSON.stringify(output, null, 2) : t("query_or_recover");
     return result;
   }
 
@@ -808,7 +1056,7 @@
       return;
     }
     if (state.reconcileAttempts >= RECONCILE_MAX_ATTEMPTS) {
-      setMessage("付款仍未完成最终确认；可稍后点击“恢复同一订单交付”，只会复验原付款，不会再次扣款。");
+      setMessage(t("reconcile_timeout"));
       return;
     }
     state.reconcileTimer = setTimeout(async () => {
@@ -822,19 +1070,19 @@
 
   function purchaseProgressMessage(result) {
     const current = result && (result.state || result.status);
-    if (current === "delivered") return "报告已交付。重复查询同一订单不会再次扣款。";
+    if (current === "delivered") return t("delivered");
     if (RECONCILE_STATES.includes(current) && state.purchasePendingTxHash) {
-      return `付款已上链：${state.purchasePendingTxHash}。正在等待 EVM 与 CometBFT 共同确认，确认后自动交付同一订单，不会再次付款。`;
+      return t("payment_onchain", {hash: state.purchasePendingTxHash});
     }
-    if (current === "paid_but_undelivered") return "付款已确认，正在自动重试同一订单的交付，不会再次扣款。";
-    return "订单仍在处理；请查询／恢复同一订单，不要创建新的付款。";
+    if (current === "paid_but_undelivered") return t("paid_retrying");
+    return t("order_processing");
   }
 
   async function executePurchase() {
     return run(async () => {
       if (!state.previewId) throw new Error("preview required");
       state.paying = true;
-      setMessage("正在支付：Core 检查预算，KMS 签名并由 relayer 广播交易……");
+      setMessage(t("paying_progress"));
       render();
       try {
         const result = await request("/api/execute", "POST", {preview_id: state.previewId});
@@ -867,7 +1115,7 @@
       const result = await request(`/api/purchases/${encodeURIComponent(purchaseId)}/recover`, "POST", {});
       updatePurchase(result);
       setMessage(result && result.state === "delivered"
-        ? "原订单报告已恢复交付；不会再次扣款。"
+        ? t("recovered")
         : purchaseProgressMessage(result),
       );
       scheduleReconcile();
@@ -928,12 +1176,12 @@
         if (input) input.value = state.revokeTxHash;
         addTxLink("tx-links", state.revokeTxHash);
       }
-      text("core-revoked", state.coreRevoked ? "Core 已撤销" : "Core 状态待确认");
+      text("core-revoked", state.coreRevoked ? t("core_revoked") : t("core_pending"));
       setMessage(state.revokeTxHash
-        ? "Core 已撤销；原链上撤销哈希可继续独立复验。"
+        ? t("revoke_core_hash")
         : state.revokePrepared
-          ? "Core 已先行处理撤销；点击链上撤销后再独立复验。"
-          : "Core 撤销已处理，暂无待发送的链上交易。",
+          ? t("revoke_core_prepared")
+          : t("revoke_core_done"),
       );
       return result;
     });
@@ -953,14 +1201,14 @@
           await refreshStatus();
         } catch (_) {
           state.revokeTxHash = txHash;
-          setMessage("链上撤销状态暂不可用；已保留原交易哈希，请重试复验。");
+          setMessage(t("revoke_unavailable"));
           render();
           return null;
         }
         if (state.revokeTxHash) {
-          setMessage("Core 已撤销；链上仍待复验，已保留原交易哈希，请重试同一验证。");
+          setMessage(t("revoke_retry"));
         } else {
-          setMessage("链上撤销证据已拒绝；请输入正确交易哈希后重新复验。");
+          setMessage(t("revoke_rejected"));
         }
         render();
         return null;
@@ -976,12 +1224,12 @@
         if (input) input.value = "";
       }
       addTxLink("tx-links", txHash);
-      text("chain-revoked", state.chainRevoked ? "链上撤销已确认" : "链上撤销待确认");
+      text("chain-revoked", state.chainRevoked ? t("chain_revoked") : t("chain_pending"));
       setMessage(state.chainRevoked
-        ? "Core 与链上撤销均已独立确认。"
+        ? t("revoke_both")
         : rejected
-          ? "链上撤销证据已拒绝；请输入正确交易哈希后重新复验。"
-          : "Core 已撤销；链上仍待复验，请重试同一交易。",
+          ? t("revoke_rejected")
+          : t("revoke_pending_chain"),
       );
       return result;
   }
@@ -1035,22 +1283,24 @@
       text("balance", field(current, "balance", "token_balance", "token_balance_display"));
       text("phase", state.phase);
       const terms = current.terms || {};
-      text("service-price", `固定服务 · ${priceLabel()}`);
-      text("execute", state.paying ? "支付中…" : `确认购买 · ${priceLabel()}`);
-      text("terms", `总额 ${field(terms, "total") || "—"} · 单笔 ${field(terms, "per_payment") || "—"} · 服务 ${field(terms, "price") || "—"} TestUSD`);
+      text("service-price", t("service_price", {price: priceLabel()}));
+      text("execute", state.paying ? t("paying") : t("buy_price", {price: priceLabel()}));
+      text("terms", t("terms", {total: field(terms, "total") || "—", per_payment: field(terms, "per_payment") || "—",
+        price: field(terms, "price") || "—"}));
       const commerce = current.commerce;
       const commerceNode = $("commerce");
       if (commerceNode) {
         const settlementSummary = purchaseSettlementSummary();
-        const commerceText = commerce ? JSON.stringify(commerce, null, 2) : "暂无订单快照";
+        const commerceText = commerce ? JSON.stringify(commerce, null, 2) : t("no_snapshot");
         commerceNode.textContent = settlementSummary ? `${settlementSummary}\n\n${commerceText}` : commerceText;
       }
     }
-    text("wallet-address", state.account || "未连接");
-    text("wallet-chain", state.chainId || "未连接");
-    text("allowance-status", state.allowanceVerified ? "已复验" : state.allowanceVerificationPending ? "等待复验" : "未授权");
-    text("core-revoked", state.coreRevoked ? "Core 已撤销" : "Core 未撤销");
-    text("chain-revoked", state.chainRevoked ? "链上撤销已确认" : "链上撤销待确认");
+    text("wallet-address", state.account || t("not_connected"));
+    text("wallet-chain", state.chainId || t("not_connected"));
+    text("allowance-status", state.allowanceVerified ? t("allowance_verified")
+      : state.allowanceVerificationPending ? t("allowance_pending") : t("allowance_none"));
+    text("core-revoked", state.coreRevoked ? t("core_revoked") : t("core_not_revoked"));
+    text("chain-revoked", state.chainRevoked ? t("chain_revoked") : t("chain_pending"));
     const connectNode = $("connect");
     if (connectNode) connectNode.disabled = state.connected;
     const switchNode = $("switch-network");
@@ -1123,11 +1373,12 @@
   async function init() {
     if (!state.initPromise) {
       state.initPromise = (async () => {
+        applyStaticText();
         bindProvider(provider());
         bindDom();
         await ensureSession();
         await refreshStatus();
-        setMessage("请连接配置的 OKX owner 钱包；所有签名和交易都需要明确点击。");
+        setMessage(t("ready_prompt"));
         render();
       })().catch((error) => {
         setMessage(friendlyError(error));
@@ -1157,6 +1408,8 @@
     validateTypedData,
     validateAllowanceTransaction,
     validateRevokeTransaction,
+    languages: () => Object.fromEntries(Object.entries(MESSAGES).map(
+      ([name, table]) => [name, Object.keys(table).sort()])),
     state: () => ({
       phase: state.phase,
       connected: state.connected,
