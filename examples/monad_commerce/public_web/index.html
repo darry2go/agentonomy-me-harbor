@@ -121,8 +121,10 @@
     </section>
 
     <section class="work" id="buy">
-      <div class="heading"><h2 data-i18n="work_heading">CSV reconciliation report</h2><span id="service-price" class="pill">Fixed-price service · — TestUSD</span></div>
+      <div class="heading"><h2 data-i18n="work_heading">Buy a service</h2><span id="service-price" class="pill">Fixed-price service · — TestUSD</span></div>
       <p data-i18n="work_desc">Buy it yourself here, or let an MCP agent buy it. Both go through the same Core checks.</p>
+      <label for="service-select" data-i18n="service_label">Service</label>
+      <select id="service-select" class="service-select"></select>
       <label for="csv" data-i18n="csv_label">Transactions</label>
       <textarea id="csv" spellcheck="false" rows="6">transaction_id,date,description,amount,currency,category
 1,2026-10-03,Sale,10.00,USD,sales

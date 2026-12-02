@@ -2,6 +2,7 @@
   "use strict";
 
   const TOKEN_DECIMALS = 6;
+  const MANDATED_OFFERING_ID = "csv-reconciliation-v1";
   const SUPPLY_ATOMIC = 1000000;
   const PER_PAYMENT_ATOMIC = 500000;
   const GRANT_DURATION_SECONDS = 86460;
@@ -74,7 +75,7 @@
       allowance_none: "Not approved",
       allowance_pending: "Awaiting verification",
       allowance_verified: "Verified",
-      work_heading: "CSV reconciliation report",
+      work_heading: "Buy a service",
       csv_label: "Transactions",
       preview: "Get a quote",
       buy: "Buy",
@@ -218,18 +219,21 @@
       browser_wallet: "Browser wallet",
       wallet_selected: "Switched to {name}; connect again to continue.",
       catalog_heading: "Service catalogue",
-      catalog_sub: "Listed by the marketplace · your mandate decides what can be paid",
-      catalog_desc: "An agent can discover every service, but Core only pays for what your signed mandate covers. Try an outside service to watch Core refuse it; nothing is signed or paid.",
+      catalog_sub: "Listed by the marketplace · Core decides what can be paid",
+      catalog_desc: "An agent can discover every service, but Core only pays for services its policy allows under your signed mandate, at the price the signer accepts. Try an outside service to watch Core refuse it; nothing is signed or paid.",
       catalog_empty: "No services listed yet.",
-      scope_within: "In your signed mandate",
-      scope_outside: "Outside your mandate · Core refuses",
+      scope_within: "Payable under your mandate",
+      scope_outside: "Not allowed by Core · refused",
       try_buy: "Try to buy",
-      buy_below: "Buy it in the panel below",
-      try_refused: "Core refused “{name}”: it is outside your signed mandate. Nothing was paid.",
+      buy_service: "Buy this service",
+      service_label: "Service",
+      service_selected: "Selected “{name}”. Get a quote, then buy.",
+      service_named_price: "{name} · {price}",
+      try_refused: "Core refused “{name}”: its policy does not allow this service under your mandate. Nothing was paid.",
       try_result: "“{name}” returned state {state}.",
       activity_refused: "Refused by Core",
       nothing_paid: "Nothing paid",
-      flow_refused: "Core refused the latest order: the service is outside your signed mandate. Nothing was signed or paid.",
+      flow_refused: "Core refused the latest order: its policy does not allow that service under your mandate. Nothing was signed or paid.",
     },
     zh: {
       title: "Agentonomy · 测试网钱包授权",
@@ -261,7 +265,7 @@
       allowance_none: "未授权",
       allowance_pending: "等待复验",
       allowance_verified: "已复验",
-      work_heading: "CSV 对账报告",
+      work_heading: "购买服务",
       csv_label: "交易记录",
       preview: "查看本次报价",
       buy: "确认购买",
@@ -405,18 +409,21 @@
       browser_wallet: "浏览器钱包",
       wallet_selected: "已切换到 {name}，请重新连接以继续。",
       catalog_heading: "服务目录",
-      catalog_sub: "由市场列出 · 能否付款由你的授权决定",
-      catalog_desc: "智能体能发现所有服务，但 Core 只为你签名授权覆盖的服务付款。可以尝试购买授权外的服务，看 Core 如何拒绝；不会签名也不会付款。",
+      catalog_sub: "由市场列出 · 能否付款由 Core 决定",
+      catalog_desc: "智能体能发现所有服务，但 Core 只为策略在你签名授权下允许、且签名器接受该价格的服务付款。可以尝试购买授权外的服务，看 Core 如何拒绝；不会签名也不会付款。",
       catalog_empty: "暂无服务。",
-      scope_within: "在你签名的授权内",
-      scope_outside: "不在授权内 · Core 会拒绝",
+      scope_within: "在授权内，可支付",
+      scope_outside: "Core 策略不允许 · 会被拒绝",
       try_buy: "尝试购买",
-      buy_below: "在下方面板购买",
-      try_refused: "Core 拒绝了「{name}」：它不在你签名的授权范围内，没有付款。",
+      buy_service: "购买此服务",
+      service_label: "服务",
+      service_selected: "已选择「{name}」，请先获取报价再购买。",
+      service_named_price: "{name} · {price}",
+      try_refused: "Core 拒绝了「{name}」：它的策略不允许在你的授权下购买该服务，没有付款。",
       try_result: "「{name}」返回状态 {state}。",
       activity_refused: "Core 已拒绝",
       nothing_paid: "未付款",
-      flow_refused: "Core 拒绝了最新订单：该服务不在你签名的授权范围内，没有签名也没有付款。",
+      flow_refused: "Core 拒绝了最新订单：它的策略不允许在你的授权下购买该服务，没有签名也没有付款。",
     },
   };
 
@@ -471,6 +478,8 @@
     allowanceTransaction: null,
     previewId: null,
     idempotencyKey: null,
+    selectedOffering: MANDATED_OFFERING_ID,
+    purchaseOffering: null,
     purchaseId: null,
     purchaseState: null,
     purchaseSettlement: null,
@@ -548,14 +557,21 @@
   const RECONCILE_DELAY_MS = 15000;
   const RECONCILE_MAX_ATTEMPTS = 40;
 
-  function servicePrice() {
+  function findService(offeringId) {
+    return state.services.find((item) => item.offering_id === offeringId) || null;
+  }
+
+  // The reconciliation price comes from the configured signer scope; other
+  // services use their quoted catalogue price. Payment checks use the same.
+  function servicePrice(offeringId = state.selectedOffering) {
+    const service = offeringId === MANDATED_OFFERING_ID ? null : findService(offeringId);
     const terms = state.status && state.status.terms;
-    const price = terms && field(terms, "price");
+    const price = service ? service.price_usd : terms && field(terms, "price");
     return typeof price === "string" && /^\d+(\.\d+)?$/.test(price) ? price : null;
   }
 
-  function servicePriceAtomic() {
-    const price = servicePrice();
+  function servicePriceAtomic(offeringId) {
+    const price = servicePrice(offeringId);
     if (!price) return null;
     const [whole, fraction = ""] = price.split(".");
     if (fraction.length > TOKEN_DECIMALS) return null;
@@ -563,14 +579,20 @@
       + BigInt(fraction.padEnd(TOKEN_DECIMALS, "0"))).toString();
   }
 
-  function priceLabel() {
-    return `${servicePrice() || "—"} TestUSD`;
+  function priceLabel(offeringId) {
+    return `${servicePrice(offeringId) || "—"} TestUSD`;
   }
 
-  function verifiedPurchaseSettlement(value) {
+  function servicePriceText() {
+    const service = findService(state.selectedOffering);
+    return service ? t("service_named_price", {name: service.name, price: priceLabel()})
+      : t("service_price", {price: priceLabel()});
+  }
+
+  function verifiedPurchaseSettlement(value, offeringId) {
     if (!value || typeof value !== "object") return null;
     const transactionHash = hash(value.transaction_hash);
-    const expectedAmount = servicePriceAtomic();
+    const expectedAmount = servicePriceAtomic(offeringId);
     const expectedToken = normalizeAddress(state.status && state.status.token);
     if (
       !transactionHash ||
@@ -594,7 +616,7 @@
       ? t("settled_note", {network: networkLabel()})
       : "";
     const network = activeNetwork();
-    return t("settled", {network: network.label, id: network.id, price: priceLabel(),
+    return t("settled", {network: network.label, id: network.id, price: priceLabel(state.purchaseOffering),
       hash: state.purchaseSettlement.transaction_hash, note});
   }
 
@@ -1252,7 +1274,8 @@
       const csvText = csvNode ? csvNode.value : "";
       if (!csvText) throw new Error("CSV required");
       state.idempotencyKey = state.idempotencyKey || randomId();
-      const result = await request("/api/preview", "POST", {csv_text: csvText, idempotency_key: state.idempotencyKey});
+      const result = await request("/api/preview", "POST",
+        {offering_id: state.selectedOffering, csv_text: csvText, idempotency_key: state.idempotencyKey});
       if (!result || typeof result.preview_id !== "string") throw new Error("preview invalid");
       state.previewId = result.preview_id;
       setMessage(t("quote_fixed"));
@@ -1264,7 +1287,9 @@
     state.purchaseId = result && (result.purchase_id || result.id) || state.purchaseId;
     if (result && typeof result.preview_id === "string" && result.preview_id) state.previewId = result.preview_id;
     state.purchaseState = result && (result.state || result.status) || null;
-    state.purchaseSettlement = verifiedPurchaseSettlement(result && result.settlement);
+    if (result && typeof result.offering_id === "string") state.purchaseOffering = result.offering_id;
+    else if (!state.purchaseOffering) state.purchaseOffering = state.selectedOffering;
+    state.purchaseSettlement = verifiedPurchaseSettlement(result && result.settlement, state.purchaseOffering);
     const settlement = result && result.settlement;
     // Only an explicitly pending payment of an order awaiting reconciliation is
     // shown before verification; an inconsistent settlement is never linked.
@@ -1749,7 +1774,8 @@
       const scope = part("span", "catalog-scope", within ? t("scope_within") : t("scope_outside"));
       scope.dataset.scope = within ? "within" : "outside";
       if (within) {
-        part("span", "catalog-note", t("buy_below"));
+        const buy = part("button", "catalog-buy", t("buy_service"));
+        buy.onclick = () => selectService(service.offering_id, true);
       } else {
         const action = part("button", "catalog-action", t("try_buy"));
         action.disabled = state.busy || state.phase !== "ready";
@@ -1758,12 +1784,54 @@
       return card;
     });
     list.replaceChildren(...cards);
+    renderServiceSelect();
     if (!cards.length) {
       const empty = document.createElement("li");
       empty.className = "catalog-empty";
       empty.textContent = t("catalog_empty");
       list.replaceChildren(empty);
     }
+  }
+
+  function buyableServices() {
+    return state.services.filter((service) => service.within_mandate === true);
+  }
+
+  function renderServiceSelect() {
+    const select = $("service-select");
+    if (!select) return;
+    const buyable = buyableServices();
+    if (!buyable.some((service) => service.offering_id === state.selectedOffering)) {
+      state.selectedOffering = MANDATED_OFFERING_ID;
+    }
+    const ordered = buyable.filter((service) => service.offering_id === MANDATED_OFFERING_ID)
+      .concat(buyable.filter((service) => service.offering_id !== MANDATED_OFFERING_ID));
+    select.replaceChildren(...ordered.map((service) => {
+      const option = document.createElement("option");
+      option.value = service.offering_id;
+      option.textContent = service.name;
+      return option;
+    }));
+    select.value = state.selectedOffering;
+    text("service-price", servicePriceText());
+  }
+
+  // Choosing another service starts a fresh quote; no payment happens here.
+  function selectService(offeringId, reveal = false) {
+    if (!buyableServices().some((service) => service.offering_id === offeringId)) return false;
+    if (offeringId !== state.selectedOffering) {
+      state.selectedOffering = offeringId;
+      state.previewId = null;
+      state.idempotencyKey = null;
+    }
+    renderServiceSelect();
+    render();
+    setMessage(t("service_selected", {name: serviceName(offeringId)}));
+    const select = $("service-select");
+    if (reveal && select && typeof select.scrollIntoView === "function") {
+      select.scrollIntoView({behavior: "smooth", block: "center"});
+    }
+    return true;
   }
 
   // Quote and attempt an outside service so Core's refusal is visible. It uses
@@ -1810,7 +1878,7 @@
       text("balance", field(current, "balance", "token_balance", "token_balance_display"));
       text("phase", state.phase);
       const terms = current.terms || {};
-      text("service-price", t("service_price", {price: priceLabel()}));
+      text("service-price", servicePriceText());
       text("execute", state.paying ? t("paying") : t("buy_price", {price: priceLabel()}));
       text("terms", t("terms", {total: field(terms, "total") || "—", per_payment: field(terms, "per_payment") || "—",
         price: field(terms, "price") || "—"}));
@@ -1900,6 +1968,8 @@
     if (purchaseInput) purchaseInput.oninput = () => render();
     const walletSelect = $("wallet-select");
     if (walletSelect) walletSelect.onchange = () => selectWallet(walletSelect.value);
+    const serviceSelect = $("service-select");
+    if (serviceSelect) serviceSelect.onchange = () => selectService(serviceSelect.value);
   }
 
   async function init() {
@@ -1949,6 +2019,7 @@
     openActivity,
     refreshCatalog,
     tryService,
+    selectService,
     selectWallet,
     languages: () => Object.fromEntries(Object.entries(MESSAGES).map(
       ([name, table]) => [name, Object.keys(table).sort()])),

@@ -33,11 +33,16 @@ def main():
         if len(line) > 65536 or not line.endswith(b'\n'):
             return 2
         bootstrap = json.loads(line)
-        validate_bootstrap(bootstrap, modes=PUBLIC_MODES)
+        scope = validate_bootstrap(bootstrap, modes=PUBLIC_MODES)
+        from examples.monad_commerce.catalog_ids import core_allowed_resources
         from examples.monad_commerce.public_core import ExternalWalletCore
         from examples.monad_commerce.core_worker import _dispatch, METHODS
+        # Extra service resources are opt-in through the signer scope's extra
+        # prices; both lists must agree or startup fails.
+        allowed_resources = core_allowed_resources(scope)
         signer = KmsSignerBridge(bootstrap['signer_configuration'], modes=PUBLIC_MODES)
-        runtime = ExternalWalletCore(Path(sys.argv[1]), bootstrap['deployment'], signer)
+        runtime = ExternalWalletCore(Path(sys.argv[1]), bootstrap['deployment'], signer,
+                                     allowed_resources=allowed_resources)
         del bootstrap
     except Exception:
         print(json.dumps({'id': None, 'ok': False, 'error': {'message': 'Public Core startup failed; inspect deployment and state'}}), flush=True)

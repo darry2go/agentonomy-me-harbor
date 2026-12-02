@@ -110,6 +110,10 @@ class BudgetCommerceRuntime(ReviewRuntime):
         self.repository.upsert_offering(offering, verified_at=datetime.now(UTC))
         return provider, (offering,)
 
+    def _build_merchant_transport(self):
+        """Loopback transport for the registered catalog's merchant resources."""
+        return LoopbackMerchantTransport(RESOURCE, self.merchant.endpoint)
+
     def __enter__(self):
         try:
             self.core.__enter__()
@@ -130,7 +134,7 @@ class BudgetCommerceRuntime(ReviewRuntime):
             self.provider, self.offerings = self._register_catalog()
             self.quotes = QuoteService(self.repository, native_provider_ids={self.provider.provider_id})
             self._merchant_client = httpx.Client(
-                transport=LoopbackMerchantTransport(RESOURCE, self.merchant.endpoint),
+                transport=self._build_merchant_transport(),
                 timeout=15, trust_env=False, follow_redirects=False,
             )
             self.purchases = MonadPurchaseService(

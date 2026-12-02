@@ -2,8 +2,13 @@
 import hmac
 from agentonomy_commerce.merchant import ReviewMerchant, reconcile_csv, _MerchantRequestError, _MerchantHandler
 class BudgetMerchant(ReviewMerchant):
-    def __init__(self, *args, settlement_mode="local_anvil", **kwargs):
+    def __init__(self, *args, settlement_mode="local_anvil", service=reconcile_csv, **kwargs):
         super().__init__(*args, **kwargs)
+        if not callable(service):
+            raise ValueError("merchant service must be callable")
+        # The paid computation; receipt, input-hash and replay checks are
+        # identical for every service this merchant class delivers.
+        self.service = service
         networks = {"local_anvil": "eip155:31337", "monad_testnet": "eip155:10143", "me_testnet": "eip155:400"}
         if settlement_mode not in networks or self.network != networks[settlement_mode]:
             raise ValueError("merchant settlement mode does not match its network")
@@ -24,7 +29,7 @@ class BudgetMerchant(ReviewMerchant):
                 handler._send(200, stored_result)
                 return
 
-            result = reconcile_csv(csv_text)
+            result = self.service(csv_text)
             payload = {
                 **result,
                 "purchase_id": purchase_id,

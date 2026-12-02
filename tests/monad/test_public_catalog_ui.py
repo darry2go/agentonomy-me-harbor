@@ -1,4 +1,4 @@
-"""The page lists every service with whether the signed mandate covers it, lets
+"""The page lists every service with whether Core allows paying for it, lets
 the operator try an outside service to show Core refusing it, and explains the
 refusal in the activity list and the pipeline. No wallet request; no network."""
 from __future__ import annotations
@@ -98,10 +98,10 @@ def test_catalog_lists_mandated_services_first_and_marks_scope():
     inside, outside = _run()["cards"]
     assert inside["catalog-name"]["text"] == "CSV expense reconciliation"
     assert inside["catalog-price"]["text"] == "0.001 TestUSD"
-    assert inside["catalog-scope"] == {"text": "In your signed mandate", "disabled": False, "scope": "within"}
-    assert outside["catalog-scope"]["scope"] == "outside" and "Outside" in outside["catalog-scope"]["text"]
+    assert inside["catalog-scope"] == {"text": "Payable under your mandate", "disabled": False, "scope": "within"}
+    assert outside["catalog-scope"] == {"text": "Not allowed by Core · refused", "disabled": False, "scope": "outside"}
     assert outside["catalog-action"]["text"] == "Try to buy" and outside["catalog-action"]["disabled"] is False
-    assert "catalog-action" not in inside
+    assert "catalog-action" not in inside and inside["catalog-buy"]["text"] == "Buy this service"
 
 
 def test_trying_an_outside_service_shows_core_refusing_it_without_paying():
@@ -128,7 +128,7 @@ def test_refusal_is_explained_in_activity_and_pipeline():
 def test_chinese_catalog_labels():
     result = _run("?lang=zh")
     inside, outside = result["cards"]
-    assert inside["catalog-scope"]["text"] == "在你签名的授权内"
+    assert inside["catalog-scope"]["text"] == "在授权内，可支付"
     assert outside["catalog-action"]["text"] == "尝试购买"
     assert result["activity"]["state"] == "Core 已拒绝"
 

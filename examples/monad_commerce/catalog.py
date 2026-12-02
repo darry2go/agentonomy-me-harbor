@@ -1,10 +1,12 @@
 """Showcase catalog for the local operator page and its MCP node.
 
-Lists extra first-party services next to the CSV reconciliation report. The
-Marketplace only lists and quotes them; whether one can be paid for is decided
-by Core against the owner's signed mandate (merchant, resource, amount). With
-the current single-resource mandate these services are quoted but Core denies
-payment, so the page can show the agent's boundary. Nothing here grants scope.
+Lists extra first-party services next to the CSV reconciliation report and
+delivers each from its own loopback merchant. The Marketplace only lists,
+quotes and delivers; whether a service can be paid for is decided by Core's
+resource allowlist and the KMS signer's price allowlist. Without the
+deployment's multi-service opt-in both keep the single reconciliation
+service, so the extra services are quoted but Core denies payment. The
+"outside" service is never allowlisted, so its refusal can always be shown.
 
 Used only by ``public_market_worker``; the hosted runtime is unaffected.
 """
@@ -13,65 +15,62 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from decimal import Decimal
 
+import httpx
+
 from agentonomy_commerce.runtime import OFFERING_ID, RESOURCE, USER_ID, digest, reconcile_csv
+from agentonomy_commerce.transport import LoopbackMerchantTransport
 from shared.models import PaymentOption, ServiceOffering
 
-from examples.monad_commerce.catalog_ids import SHOWCASE_OFFERING_IDS
-from examples.monad_commerce.public_runtime import PublicCommerceRuntime
-
-MERCHANT_BASE = RESOURCE.rsplit("/", 1)[0]
-CSV_INPUT = "CSV: transaction_id,date,description,amount,currency,category"
-
-# Same transaction CSV input as the reconciliation report; prices in TestUSD
-# atomic units (6 decimals).
-SHOWCASE_SERVICES = (
-    {
-        "offering_id": "cashflow-summary-v1",
-        "name": "Monthly cash-flow summary",
-        "description": "Summarise income, expense and net cash flow per month from transaction CSV. "
-                       "No financial advice.",
-        "path": "cashflow",
-        "amount_atomic": "2000",
-        "tags": ["csv", "cashflow", "summary", "commerce"],
-    },
-    {
-        "offering_id": "anomaly-audit-v1",
-        "name": "Duplicate and anomaly audit",
-        "description": "Flag duplicate transactions, unusual amounts and currency mismatches in transaction CSV.",
-        "path": "audit",
-        "amount_atomic": "3000",
-        "tags": ["csv", "audit", "anomaly", "commerce"],
-    },
-    {
-        "offering_id": "category-insights-v1",
-        "name": "Category spend insights",
-        "description": "Rank spending categories and their share of total expense from transaction CSV.",
-        "path": "insights",
-        "amount_atomic": "5000",
-        "tags": ["csv", "category", "insights", "commerce"],
-    },
+from examples.monad_commerce.catalog_ids import (
+    MANDATED_RESOURCE, MERCHANT_BASE, OUTSIDE_SERVICES, SHOWCASE_SERVICES,
 )
-SHOWCASE_IDS = frozenset(service["offering_id"] for service in SHOWCASE_SERVICES)
-assert SHOWCASE_IDS == frozenset(SHOWCASE_OFFERING_IDS)
+from examples.monad_commerce.merchant import BudgetMerchant
+from examples.monad_commerce.public_runtime import PublicCommerceRuntime
+from examples.monad_commerce.showcase_services import SERVICE_FUNCTIONS
+
+assert MANDATED_RESOURCE == RESOURCE and RESOURCE.rsplit("/", 1)[0] == MERCHANT_BASE
+CSV_INPUT = "CSV: transaction_id,date,description,amount,currency,category"
+LISTED_SERVICES = (*SHOWCASE_SERVICES, *OUTSIDE_SERVICES)
+SHOWCASE_IDS = frozenset(service["offering_id"] for service in LISTED_SERVICES)
 
 
 def _price(amount_atomic: str) -> Decimal:
     return Decimal(amount_atomic).scaleb(-6).normalize()
 
 
+class RoutingMerchantTransport(httpx.BaseTransport):
+    """Route each configured logical resource to its own loopback merchant.
+
+    Any other URL fails closed, exactly like the single-resource transport.
+    """
+
+    def __init__(self, routes: dict[str, LoopbackMerchantTransport]):
+        self.routes = dict(routes)
+
+    def handle_request(self, request):
+        route = self.routes.get(str(request.url))
+        if route is None:
+            raise ValueError("unconfigured merchant resource")
+        return route.handle_request(request)
+
+    def close(self):
+        for route in self.routes.values():
+            route.close()
+
+
 class ShowcaseCatalogMixin:
-    """Adds the showcase services to a commerce runtime's catalog."""
+    """Adds the showcase services to a commerce runtime's catalog and merchants."""
 
     def _register_catalog(self):
         provider, offerings = super()._register_catalog()
         mode = provider.metadata.get("settlement_mode")
         verified_at = datetime.now(UTC)
         extras = []
-        for service in SHOWCASE_SERVICES:
+        for service in LISTED_SERVICES:
             offering = ServiceOffering(
                 offering_id=service["offering_id"], provider_id=provider.provider_id,
-                source="agentonomy_review", source_id=f"POST {MERCHANT_BASE}/{service['path']}",
-                name=service["name"], endpoint=f"{MERCHANT_BASE}/{service['path']}", method="POST",
+                source="agentonomy_review", source_id=f"POST {service['endpoint']}",
+                name=service["name"], endpoint=service["endpoint"], method="POST",
                 description=service["description"],
                 input_schema={"type": "object", "required": ["csv_text"], "additionalProperties": False,
                               "properties": {"csv_text": {"type": "string", "maxLength": 131072}}},
@@ -88,6 +87,36 @@ class ShowcaseCatalogMixin:
             self.repository.upsert_offering(offering, verified_at=verified_at)
             extras.append(offering)
         return provider, (*offerings, *extras)
+
+    def _build_merchant_transport(self):
+        """Start one loopback merchant per deliverable showcase service.
+
+        Each merchant verifies Core's signed receipt for its own resource and
+        the purchase's own quoted price, and replays a stored result on retry.
+        The outside service has no merchant, so a request for it fails closed.
+        """
+        routes = {RESOURCE: super()._build_merchant_transport()}
+        self._showcase_merchants = []
+        for service in SHOWCASE_SERVICES:
+            merchant = BudgetMerchant(
+                self.state_dir / "merchant-showcase" / service["path"],
+                receipt_secret=self._receipt_signing_key, network=self._network, token=self._asset,
+                pay_to=self._pay_to, port=0, expected_input_hash=self._expected_input_hash,
+                expected_payment=self._expected_payment, resource=service["endpoint"],
+                settlement_mode=self.merchant.settlement_mode, service=SERVICE_FUNCTIONS[service["path"]],
+            )
+            merchant.__enter__()
+            self._showcase_merchants.append(merchant)
+            routes[service["endpoint"]] = LoopbackMerchantTransport(service["endpoint"], merchant.endpoint)
+        return RoutingMerchantTransport(routes)
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            merchants, self._showcase_merchants = getattr(self, "_showcase_merchants", []), []
+            for merchant in merchants:
+                merchant.__exit__(exc_type, exc_value, traceback)
 
     def preview(self, offering_id, csv_text, idempotency_key):
         if offering_id == OFFERING_ID or offering_id not in SHOWCASE_IDS:
@@ -113,25 +142,30 @@ class ShowcaseCatalogMixin:
         return preview.model_dump(mode="json")
 
     def _mandate_scope(self):
-        """Merchant and resource of Core's signed mandate; None before onboarding."""
+        """Merchant and resource allowlist Core enforces; None before onboarding."""
         try:
             snapshot = self.core.snapshot()
         except Exception:
             return None
-        return snapshot.get("merchant_id"), snapshot.get("resource")
+        resources = snapshot.get("allowed_resources") or [snapshot.get("resource")]
+        return snapshot.get("merchant_id"), frozenset(resources)
 
     def search(self, query=""):
         result = super().search(query)
         scope = self._mandate_scope()
-        amount = self._service_payment_terms["amount_atomic"]
         for item in result["items"]:
             item.setdefault("input_format", CSV_INPUT)
             offering = self.repository.active_offering(item["offering_id"])
             # Informational only: Core and the signer still decide every payment.
             item["within_mandate"] = bool(
                 scope and offering is not None
-                and (offering.provider_id, offering.endpoint) == scope
-                and offering.payment_options[0].amount_atomic == amount)
+                and offering.provider_id == scope[0] and offering.endpoint in scope[1])
+        return result
+
+    def snapshot(self):
+        result = super().snapshot()
+        result["merchant_deliveries"] += sum(
+            merchant.delivery_count for merchant in getattr(self, "_showcase_merchants", []))
         return result
 
 

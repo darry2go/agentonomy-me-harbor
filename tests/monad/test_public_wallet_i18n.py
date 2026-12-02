@@ -104,7 +104,7 @@ def test_default_page_is_english():
     assert initial["switchText"] == "中文" and initial["switchHref"] == "?lang=zh"
     assert initial["price"] == "Fixed-price service · 0.001 TestUSD"
     assert initial["button"] == "Buy · 0.001 TestUSD"
-    assert initial["heading"] == "CSV reconciliation report"
+    assert initial["heading"] == "Buy a service"
     for value in (initial["message"], initial["wallet"], initial["placeholder"], result["pending"]):
         assert value and not CJK.search(value), value
     assert "cc" * 32 in result["pending"] and "CometBFT" in result["pending"]
@@ -117,7 +117,7 @@ def test_lang_zh_switches_every_label_to_chinese():
     assert initial["switchText"] == "English" and initial["switchHref"] == "?lang=en"
     assert initial["price"] == "固定服务 · 0.001 TestUSD"
     assert initial["button"] == "确认购买 · 0.001 TestUSD"
-    assert initial["heading"] == "CSV 对账报告" and initial["placeholder"] == "购买后显示"
+    assert initial["heading"] == "购买服务" and initial["placeholder"] == "购买后显示"
     assert initial["message"] == "请在钱包中连接配置的 owner 账户；所有签名和交易都需要明确点击。"
     assert "cc" * 32 in result["pending"] and CJK.search(result["pending"])
 

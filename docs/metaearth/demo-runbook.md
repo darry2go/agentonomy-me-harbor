@@ -30,6 +30,12 @@
 - `deployment`：从 [examples/monad_commerce/me.example.json](../../examples/monad_commerce/me.example.json) 复制，填入 `payee`、`owner`、`execution_signer`、`relayer`、`domain`。合约地址和 code hash 已经预填，2026-11-30 已对链上实际代码核对过。
 - `signer_configuration.scope.network`：必须和 `deployment` 的网络字段**完全一致**，包括两个 RPC 的顺序。
 - `nonce_min` / `nonce_max`：按 relayer 在 **ME 上**的当前 nonce 填，不能沿用 Monad 的数值。区间最多跨 8 个 nonce。
+- 多服务（可选）：在 `signer_configuration.scope` 里加 `"extra_service_amounts_atomic": [2000, 3000, 5000]`，现金流汇总、异常审计、分类洞察 3 个服务就可以购买。
+  - 这 3 个金额必须和目录里的价格**完全一致**，否则 Core 启动失败。
+  - 加了这一项后，KMS 签名器只签这 3 个金额加上 `service_amount_atomic`；Core 的资源白名单同时加入这 3 个服务地址。
+  - "现金流预测"服务永远不在白名单里，用来演示 Core 拒付。
+  - 签名过的授权里不包含服务地址，所以改这一项**不需要**重新授权，重启操作页面即可。
+  - 不加这一项时，行为和以前完全一样：只有 CSV 对账可以购买。
 
 ## 第 2 步：只读预检
 

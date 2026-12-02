@@ -25,6 +25,9 @@ class SigningScope:
     nonce_min: int
     nonce_max: int
     service_amount_atomic: int = 300000
+    # Optional extra catalog prices, opt-in per deployment. Empty keeps the
+    # single fixed-price scope; at most 8 distinct bounded amounts.
+    extra_service_amounts_atomic: tuple[int, ...] = ()
 
     def __post_init__(self):
         for field in ('owner', 'execution_address', 'relayer_address'):
@@ -39,12 +42,27 @@ class SigningScope:
             raise ValueError('bounded nonce range required')
         if type(self.service_amount_atomic) is not int or not 1 <= self.service_amount_atomic <= 500000:
             raise ValueError('bounded positive service amount required')
+        extras = self.extra_service_amounts_atomic
+        if not isinstance(extras, (tuple, list)) or len(extras) > 8 or any(
+            type(amount) is not int or not 1 <= amount <= 500000 for amount in extras
+        ) or len(set(extras)) != len(extras) or self.service_amount_atomic in extras:
+            raise ValueError('bounded distinct extra service amounts required')
+        object.__setattr__(self, 'extra_service_amounts_atomic', tuple(sorted(extras)))
+
+    @property
+    def allowed_service_amounts_atomic(self):
+        return frozenset((self.service_amount_atomic, *self.extra_service_amounts_atomic))
 
     @classmethod
     def from_json(cls, value):
         expected = {'network', 'owner', 'execution_address', 'relayer_address', 'nonce_min', 'nonce_max'}
-        if not isinstance(value, dict) or set(value) not in (expected, expected | {'service_amount_atomic'}):
+        optional = {'service_amount_atomic', 'extra_service_amounts_atomic'}
+        if not isinstance(value, dict) or not expected <= set(value) <= expected | optional:
             raise ValueError('invalid signing scope')
+        if 'extra_service_amounts_atomic' in value:
+            if not isinstance(value['extra_service_amounts_atomic'], (list, tuple)):
+                raise ValueError('invalid signing scope')
+            value = value | {'extra_service_amounts_atomic': tuple(value['extra_service_amounts_atomic'])}
         return cls(**(value | {'network': NetworkConfig(**value['network'])}))
 
 
@@ -70,7 +88,8 @@ class ScopedSigner:
         now = int(time.time())
         if not grant.valid_after <= now < execution.deadline <= min(now + 120, grant.valid_until):
             raise ValueError('execution outside authorized time window')
-        if execution.amount != scope.service_amount_atomic or execution.amount > grant.max_per_payment:
+        if (type(execution.amount) is not int or execution.amount not in scope.allowed_service_amounts_atomic
+                or execution.amount > grant.max_per_payment):
             raise ValueError('execution differs from fixed service price')
         if execution.grant_hash != '0x' + hash_grant(grant, network.chain_id, network.executor).hex():
             raise ValueError('execution grant commitment mismatch')

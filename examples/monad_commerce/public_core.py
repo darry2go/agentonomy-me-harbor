@@ -232,6 +232,36 @@ def _atomic_amount(value: object, *, field_name: str) -> int:
     return amount
 
 
+_MERCHANT_RESOURCE_PREFIX = RESOURCE.rsplit("/", 1)[0] + "/"
+_MAX_ALLOWED_RESOURCES = 8
+
+
+def validated_allowed_resources(value: Any) -> tuple[str, ...]:
+    """Core's resource allowlist; ``None`` keeps the single reconciliation resource.
+
+    Extra resources must be distinct first-party merchant paths and the
+    reconciliation resource always stays first.  The signed grant does not
+    name resources, so this list is Core policy, never a widened signature.
+    """
+
+    if value is None:
+        return (RESOURCE,)
+    if (
+        type(value) is not tuple
+        or not 1 <= len(value) <= _MAX_ALLOWED_RESOURCES
+        or value[0] != RESOURCE
+        or len(set(value)) != len(value)
+        or any(
+            type(item) is not str
+            or not item.startswith(_MERCHANT_RESOURCE_PREFIX)
+            or not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", item[len(_MERCHANT_RESOURCE_PREFIX):])
+            for item in value
+        )
+    ):
+        raise ValueError("Core resource allowlist is invalid")
+    return value
+
+
 class ExternalWalletCore(CoreRuntime):
     """Core services composed around an externally owned wallet.
 
@@ -240,6 +270,9 @@ class ExternalWalletCore(CoreRuntime):
     private keys and provider credentials never enter ``bootstrap`` or state.
     """
 
+    # Single reconciliation resource unless the constructor opts in.
+    allowed_resources: tuple[str, ...] = (RESOURCE,)
+
     def __init__(
         self,
         state_dir: str | os.PathLike[str],
@@ -247,9 +280,11 @@ class ExternalWalletCore(CoreRuntime):
         signer: Any,
         *,
         allow_local: bool = False,
+        allowed_resources: tuple[str, ...] | None = None,
     ) -> None:
         if type(allow_local) is not bool:
             raise ValueError("allow_local must be a boolean Python constructor option")
+        self.allowed_resources = validated_allowed_resources(allowed_resources)
         self.state_dir = Path(state_dir).expanduser().resolve()
         self.state_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(self.state_dir, 0o700)
@@ -289,7 +324,7 @@ class ExternalWalletCore(CoreRuntime):
                 budget_contract_address=self.network.executor,
                 budget_payee_address=self.network.payee,
                 budget_allowed_merchant_ids=(MERCHANT_ID,),
-                budget_allowed_resources=(RESOURCE,),
+                budget_allowed_resources=self.allowed_resources,
                 budget_allowed_payees=(self.network.payee,),
                 funding_destination_allowlist=(self.network.payee,),
                 clink_receipt_signing_key=self._receipt_secret,
@@ -1593,6 +1628,7 @@ class ExternalWalletCore(CoreRuntime):
             "venue": VENUE,
             "merchant_trust": TRUST_TIER,
             "resource": RESOURCE,
+            "resources": list(self.allowed_resources),
         }
         result: dict[str, Any] = {
             "phase": phase,
@@ -1718,6 +1754,7 @@ class ExternalWalletCore(CoreRuntime):
             "relayer": self.relayer_address,
             "merchant_id": MERCHANT_ID,
             "resource": RESOURCE,
+            "allowed_resources": list(self.allowed_resources),
             "settlement_submissions": self.backend.pending_nonce(),
             "receipt_signing_key": self.config.clink_receipt_signing_key,
         }

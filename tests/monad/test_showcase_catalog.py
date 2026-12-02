@@ -1,5 +1,6 @@
-"""Showcase services are listed and quoted, but Core refuses to pay for anything
-outside the owner's signed mandate; the mandated service still pays once."""
+"""Without the multi-service opt-in, showcase services are listed and quoted
+but Core refuses to pay for anything outside its single-resource allowlist;
+the reconciliation service still pays once."""
 from __future__ import annotations
 
 import json
@@ -8,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-SHOWCASE_IDS = {"cashflow-summary-v1", "anomaly-audit-v1", "category-insights-v1"}
+SHOWCASE_IDS = {"cashflow-summary-v1", "anomaly-audit-v1", "category-insights-v1", "cashflow-forecast-v1"}
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = Path(__file__).with_name("fixtures") / "showcase_catalog_scenario.py"
