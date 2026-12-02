@@ -53,10 +53,21 @@ class ApiCanaryClient:
         return self.request('execute', {'preview_id': preview_id})
 
 
+# The local Anvil node lists one service at 0.30 TestUSD; the public operator
+# lists several at their own prices, so these two descriptions differ.
+_PUBLIC_DESCRIPTIONS = {
+    'search_clink_services': 'Find first-party services over transaction CSV (several, each with its own '
+                             'TestUSD price). within_mandate shows whether Core currently allows paying for one.',
+    'create_clink_purchase_preview': "Freeze input and the service's quoted price under the wallet owner's grant. "
+                                     'No payment happens here.',
+}
+
+
 class PublicMarketplaceClient(BudgetMarketplaceClient):
     async def list_tools(self):
         return [types.Tool(name=name,
-            description=description.replace('local EVM', 'public testnet (Monad or ME)').replace("local user's", "wallet owner's"),
+            description=_PUBLIC_DESCRIPTIONS.get(name) or description.replace(
+                'local EVM', 'public testnet (Monad or ME)').replace("local user's", "wallet owner's"),
             inputSchema=schema) for name, (_, description, schema) in TOOLS.items()]
 
 

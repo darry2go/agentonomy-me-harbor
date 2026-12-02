@@ -88,3 +88,13 @@ def test_mcp_node_can_quote_listed_services_only():
         with pytest.raises(ValueError):
             node.request('preview', {'offering_id': 'unknown-v1', 'csv_text': CSV, 'idempotency_key': 'k'})
     assert sent == [{'offering_id': 'cashflow-summary-v1', 'csv_text': CSV, 'idempotency_key': 'k'}]
+
+
+def test_public_mcp_tool_descriptions_match_the_catalogue():
+    import asyncio
+    from examples.monad_commerce.public_node import PublicMarketplaceClient
+    tools = {tool.name: tool.description for tool in asyncio.run(PublicMarketplaceClient(None).list_tools())}
+    assert "0.30" not in " ".join(tools.values())
+    assert "several" in tools["search_clink_services"] and "within_mandate" in tools["search_clink_services"]
+    assert "quoted price" in tools["create_clink_purchase_preview"]
+    assert "public testnet" in tools["execute_clink_purchase"]
