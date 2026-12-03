@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentonomy — Project Summary (Meta Earth HARBOR 2026)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink: #16202b; --muted: #5b6876; --line: #d9e0e7; --accent: #0b6bcb; --soft: #f3f6f9; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+         font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 2pt; letter-spacing: -0.2pt; }
+  .subtitle { color: var(--muted); font-size: 10.5pt; margin: 0 0 10pt; }
+  h2 { font-size: 12.5pt; margin: 14pt 0 5pt; padding-bottom: 3pt; border-bottom: 1.5pt solid var(--accent); }
+  h2, h3 { break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 9pt 0 3pt; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+  li { margin: 0 0 2.5pt; }
+  table { width: 100%; border-collapse: collapse; margin: 3pt 0 8pt; font-size: 8.8pt; }
+  th, td { border: 0.6pt solid var(--line); padding: 3.5pt 5pt; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  td.k { width: 27%; color: var(--muted); }
+  code, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.2pt; }
+  code { word-break: normal; overflow-wrap: normal; white-space: nowrap; }
+  .mono { word-break: break-all; }
+  .keep { break-inside: avoid; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8pt; background: var(--soft);
+        border: 0.6pt solid var(--line); padding: 6pt 8pt; margin: 3pt 0 8pt; white-space: pre-wrap; }
+  a { color: var(--accent); text-decoration: none; }
+  .team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 0.6pt solid var(--line); margin: 0 0 6pt; }
+  .team div { padding: 5pt 7pt; border-right: 0.6pt solid var(--line); }
+  .team div:last-child { border-right: 0; }
+  .team span { display: block; color: var(--muted); font-size: 8pt; text-transform: uppercase; letter-spacing: 0.4pt; }
+  .team strong { font-size: 10.5pt; }
+  .note { background: #fff8e6; border-left: 3pt solid #d89b00; padding: 5pt 8pt; margin: 4pt 0 8pt; font-size: 9pt; }
+  .flow { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 10pt; }
+  .flow li { counter-increment: s; padding-left: 18pt; position: relative; margin: 0; }
+  .flow li::before { content: counter(s); position: absolute; left: 0; top: 0.5pt; width: 12pt; height: 12pt;
+                     border-radius: 50%; background: var(--accent); color: #fff; font-size: 7.5pt;
+                     text-align: center; line-height: 12pt; font-weight: 700; }
+  .tbd { background: #ffe9e9; color: #9b1c1c; padding: 0 3pt; border-radius: 2pt; font-weight: 600; }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Agentonomy: Accountable Agent Commerce on ME Network</h1>
+<p class="subtitle">Meta Earth Hackathon 2026 “HARBOR” · Track: AI and trust infrastructure · Project summary</p>
+
+<div class="team">
+  <div><span>Team</span><strong>Agentonomy</strong></div>
+  <div><span>Team captain ME ID</span><strong>2611266642276</strong></div>
+  <div><span>Captain Meta Zone</span><strong>CHN</strong></div>
+</div>
+
+<h2>1. Project overview</h2>
+
+<h3>Who it is for</h3>
+<p>People and developers who let an AI agent buy services on their behalf, and the service sellers who want to be paid by those agents. The first service catalogue is small-business finance over a transaction CSV: reconciliation, a monthly cash-flow summary, an anomaly audit and category insights.</p>
+
+<h3>The problem</h3>
+<p>Once an agent can pay, three questions have no good answer today: <em>how much</em> may it spend, <em>on what and to whom</em>, and <em>who is accountable</em> on each side. Giving an agent a private key or an unlimited token allowance answers none of them. A conversation that says “yes, buy it” is not a signature, and a payment to an anonymous address says nothing about who is behind the seller.</p>
+
+<h3>What Agentonomy does</h3>
+<ul>
+  <li><strong>Signed spending mandate.</strong> The owner signs, from their own wallet, a budget with a total cap, a per-payment cap and an expiry, bound to one token, one payee and one execution signer (EIP-712 <code>SpendGrant</code>). The agent never holds the owner's key.</li>
+  <li><strong>Policy before payment.</strong> Agentonomy Core checks policy, risk and the allowed services, and reserves budget before any payment is signed. Services outside the mandate are refused with nothing signed or paid.</li>
+  <li><strong>On-chain ceiling on ME.</strong> <code>AgentonomyBudgetExecutor</code> on the ME Hub EVM re-checks the owner's grant, the execution signature, the caps, replay and the exact token balance changes, so even a faulty off-chain component cannot overspend.</li>
+  <li><strong>Independent finality.</strong> A payment counts only after the EVM receipt is cross-checked against an independently operated ME CometBFT node: same block hash, committed block and the same transaction result and events.</li>
+  <li><strong>Accountable seller: ME ID guard.</strong> Before any new purchase, the seller's payee address must belong to an active ME ID with at least KYC level 2. Otherwise the purchase is refused with a clear reason and no money moves.</li>
+  <li><strong>Exactly-once delivery.</strong> Every money action is idempotent. A paid order whose delivery is delayed is recovered on the same order and is never charged twice.</li>
+  <li><strong>Agent-native.</strong> Agents use the MCP tools <code>search_clink_services</code>, <code>create_clink_purchase_preview</code>, <code>execute_clink_purchase</code> and <code>clink_node_status</code>. A local operator page shows the mandate, the seller ME ID, orders and verified spend in English and Chinese.</li>
+</ul>
+
+<div class="keep">
+<h3>How it uses ME Network</h3>
+<table>
+  <tr><th style="width:24%">ME component</th><th>Use in Agentonomy</th></tr>
+  <tr><td>Hub EVM (chain 400)</td><td>Settlement. The budget executor and a self-deployed test token (<code>TestUSD</code>, no value) are deployed on the ME testnet Hub EVM. They are compiled for the <code>paris</code> EVM version because ME does not support newer opcodes.</td></tr>
+  <tr><td>CometBFT / Cosmos layer</td><td>Second, independent data source for finality. Ethermint's EVM block hash equals the CometBFT block hash, so each payment is confirmed on both layers before delivery.</td></tr>
+  <tr><td>ME ID (<code>metaearth.did</code>, <code>metaearth.kyc</code>)</td><td>Seller identity. The payee EVM address is mapped to its <code>me1</code> address and looked up as a primary address or sub-account. The ME ID is then re-read by id, and the check requires <code>DID_STATUS_ACTIVE</code> and a minimum KYC level (default <code>KYC_LEVEL_TWO</code>). The check fails closed.</td></tr>
+</table>
+
+</div>
+
+<div class="keep">
+<h3>Purchase flow</h3>
+<ol class="flow avoid">
+  <li>The owner connects a wallet and signs identity, the Core budget and the on-chain <code>SpendGrant</code>, then approves a finite TestUSD allowance.</li>
+  <li>The agent searches services over MCP. Each service shows whether it is <code>within_mandate</code>, and the seller's ME ID is reported.</li>
+  <li>The agent asks for a preview. Agentonomy verifies the seller's ME ID afresh, then freezes the input and the quoted price.</li>
+  <li>On execute, the ME ID is verified again. Core then applies policy and reserves budget.</li>
+  <li>A KMS-held execution key signs a single <code>PurchaseExecution</code>. The KMS relayer submits it, and no wallet pop-up is needed.</li>
+  <li>The executor on the ME Hub EVM enforces the grant and caps and transfers the exact amount to the payee.</li>
+  <li>The watcher confirms the payment on the EVM and on the independent CometBFT node.</li>
+  <li>The service is delivered once. Retries reconcile the same transaction and never pay again.</li>
+</ol>
+</div>
+
+<h2>2. Code and how to try the project</h2>
+<table>
+  <tr><td class="k">Repository</td><td><a href="https://github.com/HEchooo/agentonomy-commerce/tree/metaearth-hackathon">github.com/HEchooo/agentonomy-commerce</a>, branch <code>metaearth-hackathon</code>. <span class="tbd">The repository is private. Reviewer access: TBD.</span></td></tr>
+  <tr><td class="k">Work done during the hackathon</td><td>All commits after the pre-hackathon baseline <code>81faf5b</code> (2026-10-14), starting with <code>1cad839</code> on 2026-11-26. As of 2026-12-03 this is 76 files changed, +7,952 / −337 lines. Every ME change is on this branch.</td></tr>
+  <tr><td class="k">Final commit</td><td><span class="tbd">TBD at code freeze</span> (currently <code>fe833a5</code>)</td></tr>
+  <tr><td class="k">Live demo</td><td>The operator page and the agent's MCP server run locally on the operator's machine (loopback only), because the owner signs with their own wallet and the execution key stays in KMS. The demo video shows the full live flow on ME testnet. Reviewers can run the local checks below without any keys.</td></tr>
+</table>
+
+<h3 class="avoid">Try it locally (no keys, no network)</h3>
+<pre class="avoid">python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pip install --no-deps -e apps/node
+# ME ID verifier and commerce regression
+make test-commerce PYTHON=.venv/bin/python
+# ME network mode, CometBFT finality, ME ID guard, operator UI
+make test-monad PYTHON=.venv/bin/python PYTHON_ABS=$PWD/.venv/bin/python
+# local Anvil chain: deploy, authorize, pay, deliver
+make monad-rehearsal PYTHON=.venv/bin/python</pre>
+<p>Requires Python 3.11+ and Foundry (<code>forge</code>). The tests use local fixtures and fake transports only. They never contact ME testnet or move real funds.</p>
+
+<h3 class="avoid">Run it on ME testnet</h3>
+<p>Follow <code>docs/metaearth/demo-runbook.md</code>:</p>
+<ol>
+  <li>Write a private configuration with the deployed contracts and your own wallet as the owner.</li>
+  <li>Run the read-only preflight: <code>python -m scripts.monad.preflight &lt;deployment.json&gt; --rpc-check</code>.</li>
+  <li>Start the operator page: <br><code>python -m examples.monad_commerce.public_api --config … --state-dir … --port 8091</code>.</li>
+  <li>Authorize from your wallet.</li>
+  <li>Connect any MCP client to <br><code>python -m examples.monad_commerce.public_node --origin http://127.0.0.1:8091</code>.</li>
+</ol>
+
+<h2>3. ME Network evidence (testnet, chain 400)</h2>
+<p>Explorer: <a href="https://explorer.mec.me">explorer.mec.me</a>. All amounts are TestUSD, a self-deployed test token with no value (6 decimals). Gas was paid in faucet test MEC. The full evidence log is in <code>docs/metaearth/acceptance.md</code>.</p>
+
+<table>
+  <tr><th style="width:27%">Item</th><th>Record</th></tr>
+  <tr><td>AgentonomyTestUSD</td><td><span class="mono">0x5e09f6c1a0685ad3d12cb63da0820b56f8e72ac5</span><br>deploy tx <a class="mono" href="https://explorer.mec.me/tx/0x2ffe09ce4961fac901f5ab7f09c7e7dc9f23fbf709903276fabf28dc3baed24c">0x2ffe09ce…d24c</a>, block 5526407</td></tr>
+  <tr><td>AgentonomyBudgetExecutor</td><td><span class="mono">0x472876fb8ea26f58745302426fbb9b6aeb9b5afc</span><br>deploy tx <a class="mono" href="https://explorer.mec.me/tx/0xbc829bff476dd82bb944f3645f12d9f89f749bc184ce30f90f3d3b23fc21dcb6">0xbc829bff…dcb6</a>, block 5526410</td></tr>
+  <tr><td>Deployment verification</td><td>Code hashes, token supply and the executor's chain-400 binding and domain separator were verified. Both blocks were cross-checked on the independent CometBFT node (2026-11-30).</td></tr>
+  <tr><td>First end-to-end purchase (2026-12-01)</td><td>The owner approved 1.00 TestUSD (<a class="mono" href="https://explorer.mec.me/tx/0xe75681cdc00494d3eee4695457843a35b80ee1197e12530ba9c9b107231d580c">0xe75681cd…580c</a>). Payment <a class="mono" href="https://explorer.mec.me/tx/0x78441df125449ed5ec4b01db395399220569c020919d1b40a319acf0889cacaa">0x78441df1…acaa</a> (block 5612048, 0.001 TestUSD) was verified on EVM and CometBFT, then delivered.</td></tr>
+  <tr><td>Agent buys several services over MCP (2026-12-03)</td><td>CSV reconciliation <a class="mono" href="https://explorer.mec.me/tx/0xb6f8ad58e195c1be232e92ffa4736eb85b6e0153810531f5f585097b64c673d5">0xb6f8ad58…73d5</a> (0.001) and cash-flow summary <a class="mono" href="https://explorer.mec.me/tx/0x09fd59eed11a3c0bb4d0e2ff119afd0202ff75a5870cb994740b76ce03c8d82d">0x09fd59ee…d82d</a> (0.002) were both delivered. A service outside the mandate (0.008) was refused by Core policy, and nothing was broadcast.</td></tr>
+  <tr><td>Seller ME ID</td><td>The payee is <span class="mono">0xaea0b8fe6db86df1efc16cf249340c1c37732ab9</span> = <span class="mono">me146st3lndhpklrm7pdneyjdqvrsmhx24egwmavj</span>. It is the primary address of ME ID <strong>2611260361166</strong>, which is <code>DID_STATUS_ACTIVE</code>, <code>KYC_LEVEL_TWO</code>, region <code>me_earth</code>. The owner signed a new grant for this payee (allowance tx <a class="mono" href="https://explorer.mec.me/tx/0x0b591d65fcd10674107a19370beca1110a243b4a03a5c7641401aace0552c249">0x0b591d65…c249</a>).</td></tr>
+  <tr><td>ME ID guard: refusal</td><td>With the minimum raised to KYC level 3, the agent's purchase returned <code>identity_refused</code> / <code>ME_ID_KYC_INSUFFICIENT</code>. The relayer nonce and all balances were unchanged, so no transaction was sent.</td></tr>
+  <tr><td>ME ID guard: verified purchase</td><td>At the default KYC level 2, payment <a class="mono" href="https://explorer.mec.me/tx/0xeba86c4fb8a26906635f2cfbfa58bc9f890b7feb6d1e00781f9e5e26bc512faa">0xeba86c4f…2faa</a> (block 5643699) transferred 0.001 TestUSD from the owner to the ME ID-verified payee. Four reconciliation retries reused the same transaction before delivery.</td></tr>
+  <tr><td>Accounts</td><td>Owner (buyer wallet) <span class="mono">0xcc5a7032ab92bedf669f1b79ae0f7df45014143f</span>; KMS execution signer <span class="mono">0x968dbabb8dca19c4a8174a260cc40db66bdb7915</span>; KMS gas relayer <span class="mono">0xbdcb39ac5ff83485cb35160f0ddaa0b7446ee009</span></td></tr>
+</table>
+
+<div class="keep">
+<h2>4. Safety boundaries and honest limits</h2>
+<ul>
+  <li><strong>No real funds.</strong> TestUSD is self-deployed for this hackathon and is not an official stablecoin. The operator status declares <code>mode: me_testnet</code>, <code>simulation: false</code> and <code>real_funds: false</code>.</li>
+  <li><strong>No custody of keys.</strong> No user private key, seed phrase or MPC share is stored. The execution and gas keys never leave AWS KMS, and the signer only signs the pinned contracts, payee, prices and nonce range.</li>
+  <li><strong>Fail closed.</strong> If the independent CometBFT node or the ME ID REST service is unavailable, new purchases are refused or stay pending. They never fall back to a same-host node or to a simulated success.</li>
+  <li><strong>Known limitation.</strong> The public ME testnet CometBFT and REST endpoints drop connections intermittently. The operator retries a bounded number of times and otherwise refuses; this was observed and documented during testing.</li>
+  <li><strong>Scope.</strong> The seller ME ID used in the demo is a team-controlled testnet ME ID at KYC level 2. Buyer-side ME ID and on-chain audit attestations are planned next steps.</li>
+</ul>
+</div>
+
+</body>
+</html>
