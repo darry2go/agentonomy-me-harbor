@@ -76,3 +76,32 @@ def test_public_worker_derives_core_resources_from_the_signer_scope():
 def test_hosted_core_does_not_opt_in():
     source = (ROOT / 'examples/monad_commerce/hosted_core.py').read_text()
     assert 'allowed_resources' not in source
+
+
+
+_SCOPE_PROBE = r"""
+import json, sys
+from examples.monad_commerce.catalog import ShowcaseCatalogMixin
+
+class Core:
+    def snapshot(self):
+        return {'merchant_id': 'commerce_analytics', 'resource': 'r', 'allowed_resources': ['r']}
+
+class Runtime(ShowcaseCatalogMixin):
+    core = Core()
+    def onboarding_status(self):
+        return {'phase': sys.argv[1]}
+
+print(json.dumps(Runtime()._mandate_scope() is not None))
+"""
+
+
+@pytest.mark.parametrize('phase, expected', [('ready', True), ('expired', False), ('revoked', False),
+                                             ('allowance', False)])
+def test_catalogue_scope_requires_a_ready_authorization(phase, expected):
+    import json, os, subprocess, sys
+    env = {key: value for key, value in os.environ.items() if key in {'PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL'}}
+    env['PYTHONPATH'] = os.pathsep.join(str(ROOT / part) for part in ('apps/marketplace', '.', 'apps/core'))
+    completed = subprocess.run([sys.executable, '-c', _SCOPE_PROBE, phase], cwd=ROOT, env=env,
+                               capture_output=True, text=True, check=True)
+    assert json.loads(completed.stdout) is expected

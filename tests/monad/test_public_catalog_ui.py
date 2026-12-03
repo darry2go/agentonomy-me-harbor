@@ -146,3 +146,23 @@ def test_an_empty_catalogue_is_retried_on_the_refresh_timer():
       "  const cards = nodes['catalog-list'].children.map(describe);")
     completed = subprocess.run(["node", "-e", program, str(UI_SOURCE), ""], check=True, capture_output=True, text=True)
     assert json.loads(completed.stdout) == {"empty": True, "after": 2}
+
+
+def test_catalogue_is_refreshed_when_the_authorization_becomes_ready():
+    program = PROGRAM.replace("onboarding: {phase: 'ready'}", "onboarding: {phase: 'allowance'}")
+    program = program.replace("if (path.startsWith('/api/services')) return reply(services);",
+      "if (path.startsWith('/api/services')) { const ready = status.onboarding.phase === 'ready';"
+      " return reply({items: services.items.map(i => ({...i, within_mandate: ready && i.within_mandate}))}); }")
+    program = program.replace("const provider = {on() {}, async request({method}) { walletCalls.push(method); throw new Error('no wallet use'); }};",
+      "const provider = {on() {}, async request({method}) { walletCalls.push(method);"
+      " if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [OWNER];"
+      " if (method === 'eth_chainId') return '0x190'; throw new Error('unexpected'); }};")
+    program = program.replace("  const cards = nodes['catalog-list'].children.map(describe);",
+      "  const before = nodes['catalog-list'].children.map(describe).map(c => c['catalog-scope'].scope);\n"
+      "  status.onboarding.phase = 'ready';\n"
+      "  await ui.connect(); await settle();\n"
+      "  const after = nodes['catalog-list'].children.map(describe).map(c => c['catalog-scope'].scope);\n"
+      "  process.stdout.write(JSON.stringify({before, after})); return;\n"
+      "  const cards = nodes['catalog-list'].children.map(describe);")
+    completed = subprocess.run(["node", "-e", program, str(UI_SOURCE), ""], check=True, capture_output=True, text=True)
+    assert json.loads(completed.stdout) == {"before": ["outside", "outside"], "after": ["within", "outside"]}

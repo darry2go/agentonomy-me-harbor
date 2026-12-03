@@ -142,8 +142,12 @@ class ShowcaseCatalogMixin:
         return preview.model_dump(mode="json")
 
     def _mandate_scope(self):
-        """Merchant and resource allowlist Core enforces; None before onboarding."""
+        """Merchant and resource allowlist Core enforces; None unless the
+        owner's authorization is ready (not before onboarding, nor once it has
+        expired or been revoked), since Core then refuses every payment."""
         try:
+            if self.onboarding_status().get("phase") != "ready":
+                return None
             snapshot = self.core.snapshot()
         except Exception:
             return None

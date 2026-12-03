@@ -745,11 +745,14 @@
     const current = await request("/api/status");
     if (!current || typeof current !== "object") throw new Error("status unavailable");
     state.status = current;
+    const previousPhase = state.phase;
     state.phase = current.onboarding && current.onboarding.phase
       ? current.onboarding.phase
       : "wallet";
     hydrateWalletOperations(current);
     render();
+    // Which services Core will pay for depends on the authorization phase.
+    if (previousPhase && previousPhase !== state.phase && state.services.length) await refreshCatalog();
     return current;
   }
 
