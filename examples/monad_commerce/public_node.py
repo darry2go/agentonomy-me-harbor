@@ -1,6 +1,7 @@
 """Unified MCP over the authorized loopback API; no AWS SDK or wallet keys."""
 import argparse
 import asyncio
+import json
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -8,9 +9,10 @@ from mcp import types
 from mcp.server.stdio import stdio_server
 from clink_node.mcp_gateway import create_mcp_server
 from clink_node.mcp_proxy import McpToolProxy, NativeTool
-from examples.commerce.node import object_schema
+from examples.commerce.node import object_schema, public_result
 from examples.monad_commerce.node import BudgetMarketplaceClient, TOOLS
 from examples.monad_commerce.catalog_ids import PUBLIC_OFFERING_IDS
+from examples.monad_commerce.service_identity import public_refusal
 
 
 class ApiCanaryClient:
@@ -64,6 +66,22 @@ _PUBLIC_DESCRIPTIONS = {
 
 
 class PublicMarketplaceClient(BudgetMarketplaceClient):
+    async def call_tool(self, name, arguments):
+        # A seller identity refusal must reach the agent with its reason; the generic
+        # preview filter would drop it.
+        method = TOOLS[name][0]
+        if method in {'preview', 'execute'}:
+            if method == 'execute':
+                raw = await asyncio.to_thread(self.runtime.execute, arguments['preview_id'])
+            else:
+                raw = await asyncio.to_thread(self.runtime.request, method, arguments)
+            result = public_refusal(raw)
+            if result is None:
+                result = raw if method == 'execute' else public_result(name, raw)
+            return types.CallToolResult(content=[types.TextContent(type='text', text=json.dumps(result))],
+                                        structuredContent=result)
+        return await super().call_tool(name, arguments)
+
     async def list_tools(self):
         return [types.Tool(name=name,
             description=_PUBLIC_DESCRIPTIONS.get(name) or description.replace(

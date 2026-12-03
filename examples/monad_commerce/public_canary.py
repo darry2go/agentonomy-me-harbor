@@ -16,11 +16,14 @@ from examples.monad_commerce.public_bridge import PublicCoreBridge
 from examples.monad_commerce.public_worker import PUBLIC_MODES, validate_bootstrap
 from scripts.monad.preflight import inspect_configuration
 from agentonomy_commerce.service_pricing import atomic_price_terms
+from examples.monad_commerce.service_identity import MetaEarthIdentityGuard, payment_started, refusal
 
 
 class PublicCanary:
-    def __init__(self, state_dir, configuration):
-        if not isinstance(configuration, dict) or set(configuration) != {'deployment', 'signer_configuration'}:
+    def __init__(self, state_dir, configuration, *, identity_verifier=None):
+        if (not isinstance(configuration, dict)
+                or not {'deployment', 'signer_configuration'} <= set(configuration)
+                <= {'deployment', 'signer_configuration', 'metaearth_identity'}):
             raise ValueError('deployment manifest required')
         self.manifest = configuration['deployment']
         self.bootstrap = {'deployment': {k: v for k, v in self.manifest.items()
@@ -31,6 +34,13 @@ class PublicCanary:
         self._service_payment_terms = atomic_price_terms(
             getattr(scope, "service_amount_atomic", 300000)
         )
+        # ME testnet always gates new purchases on the payee's ME ID; there is no opt-out.
+        self.identity_guard = None
+        if self.network.mode == 'me_testnet':
+            self.identity_guard = MetaEarthIdentityGuard(
+                self.network, configuration.get('metaearth_identity'), verifier=identity_verifier)
+        elif 'metaearth_identity' in configuration:
+            raise ValueError('metaearth_identity is only valid on me_testnet')
         self.state_dir = Path(state_dir).expanduser().resolve()
         self.core = self.market = self.lock = None
         self.wallet_operations = {}
@@ -83,7 +93,9 @@ class PublicCanary:
         service_payment_terms = getattr(
             self, "_service_payment_terms", atomic_price_terms(300000)
         )
-        return {'owner': self.owner, 'chain_id': self.network.chain_id,
+        identity = {} if getattr(self, 'identity_guard', None) is None else {
+            'service_identity': self.identity_guard.recent()}
+        return identity | {'owner': self.owner, 'chain_id': self.network.chain_id,
                 'token': self.network.token, 'executor': self.network.executor,
                 'payee': self.network.payee, 'mode': self.network.mode,
                 'token_symbol': 'TestUSD', 'simulation': False, 'real_funds': False,
@@ -130,7 +142,42 @@ class PublicCanary:
         if method not in {'search', 'details', 'preview', 'execute', 'purchase', 'recover_purchase', 'snapshot'}:
             raise ValueError('operation outside commerce scope')
         self._start_market()
-        return self.market.request(method, args)
+        guard = getattr(self, 'identity_guard', None)
+        if guard is None:
+            return self.market.request(method, args)
+        return self._identity_gated(guard, method, args)
+
+    def _existing_order(self, method, args):
+        if method == 'execute':
+            purchase_id = 'purchase_' + str(args.get('preview_id', '')).removeprefix('preview_')
+        else:
+            purchase_id = args.get('purchase_id')
+        try:
+            return self.market.request('purchase', {'purchase_id': purchase_id})
+        except Exception:  # noqa: BLE001 - unknown order is treated as new, so it is gated
+            return None
+
+    def _identity_gated(self, guard, method, args):
+        args = args or {}
+        if method in {'search', 'details'}:
+            value = self.market.request(method, args)
+            return value | {'service_identity': guard.recent()} if isinstance(value, dict) else value
+        if method not in {'preview', 'execute', 'recover_purchase'}:
+            return self.market.request(method, args)
+        ids = {key: args.get(key) for key in ('offering_id', 'preview_id', 'purchase_id')}
+        if method != 'preview' and payment_started(self._existing_order(method, args)):
+            # Identity only decides whether new money may move; a paid order is always recoverable.
+            return self.market.request(method, args)
+        identity = guard.check()
+        if identity.get('verified') is not True:
+            return refusal(identity, **ids)
+        value = self.market.request(method, args)
+        if method == 'preview':
+            payment = value.get('payment') if isinstance(value, dict) else None
+            pay_to = payment.get('pay_to') if isinstance(payment, dict) else None
+            if not isinstance(pay_to, str) or pay_to.lower() != self.network.payee.lower():
+                return refusal(guard.payee_mismatch(identity), **ids)
+        return value
 
     def _wallet_transaction(self, to, data):
         prices = []

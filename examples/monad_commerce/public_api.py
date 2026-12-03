@@ -18,6 +18,7 @@ from examples.commerce.node import public_result
 from examples.monad_commerce.activity import ActivityLog
 from examples.monad_commerce.catalog_ids import MANDATED_OFFERING_ID, PUBLIC_OFFERING_IDS
 from examples.monad_commerce.rehearsal import public_purchase
+from examples.monad_commerce.service_identity import public_refusal
 
 STATIC = Path(__file__).with_name('public_web')
 
@@ -156,10 +157,14 @@ def create_app(*, origin='http://127.0.0.1:8091', runtime_factory, activity=None
     @app.post('/api/preview')
     def preview(body: Preview):
         value = invoke('request', 'preview', body.model_dump())
-        return public_result('create_clink_purchase_preview', value)
+        return public_refusal(value) or public_result('create_clink_purchase_preview', value)
     @app.post('/api/execute')
     def execute(body: Execute, request: Request):
-        result = public_purchase(invoke('request', 'execute', body.model_dump()))
+        value = invoke('request', 'execute', body.model_dump())
+        refused = public_refusal(value)
+        if refused is not None:
+            return refused
+        result = public_purchase(value)
         if isinstance(result.get('purchase_id'), str) and result['purchase_id']:
             activity.record(result['purchase_id'], request.headers.get('x-agentonomy-channel'))
         return result
@@ -180,7 +185,8 @@ def create_app(*, origin='http://127.0.0.1:8091', runtime_factory, activity=None
     @app.post('/api/purchases/{purchase_id}/recover')
     def recover_purchase(purchase_id: str, body: Recover):
         args = {'purchase_id': purchase_id, **body.model_dump(exclude_none=True)}
-        return public_purchase(invoke('request', 'recover_purchase', args))
+        value = invoke('request', 'recover_purchase', args)
+        return public_refusal(value) or public_purchase(value)
     @app.post('/api/revoke/prepare')
     def revoke_prepare(body: Empty): return invoke('revoke_prepare')
     @app.post('/api/revoke/verify')

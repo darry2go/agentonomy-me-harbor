@@ -17,7 +17,8 @@
 
 ## 第 0 步：准备地址和测试币
 
-- **relayer**（KMS gas 密钥地址，同时作为 payee）：需要少量 MEC 付 gas。ME 的 gas 价格约 15 wei，转 0.1 MEC 就足够跑很多次。
+- **relayer**（KMS gas 密钥地址）：需要少量 MEC 付 gas。ME 的 gas 价格约 15 wei，转 0.1 MEC 就足够跑很多次。
+- **payee**（收款地址）：必须是一个 ME ID 的主地址或子账户，ME ID 状态为 `DID_STATUS_ACTIVE`，KYC 至少 2 级，否则所有新购买都会被拒（见“卖方 ME ID 守卫”）。payee 写在链上授权里，**换 payee 必须重新授权**。
 - **买方**（OKX 钱包地址，即 `owner`）：需要
   - 少量 MEC，用来发 approve 和 revoke 交易；
   - 至少 1 TestUSD（`1000000` 个最小单位）。从部署钱包转出，部署钱包持有全部 100 万 TestUSD。
@@ -36,6 +37,19 @@
   - "现金流预测"服务永远不在白名单里，用来演示 Core 拒付。
   - 签名过的授权里不包含服务地址，所以改这一项**不需要**重新授权，重启操作页面即可。
   - 不加这一项时，行为和以前完全一样：只有 CSV 对账可以购买。
+
+- 卖方 ME ID 守卫（`me_testnet` 下**始终开启**，不能关闭）：可选的顶层 `metaearth_identity` 只能调整参数，不能关闭守卫：
+  - `min_kyc_level`：默认 `KYC_LEVEL_TWO`，最低只能设为 `KYC_LEVEL_ONE`；
+  - `expected_me_id`：填了以后，payee 必须属于这个 ME ID；
+  - `rest_url`：默认 `https://beta-hub-1317.explorer-testnet.me`，必须是 https 根地址。
+
+## 卖方 ME ID 守卫
+
+- 每次报价、首次执行、恢复未付款的订单之前，都会**重新**查询 payee 的 ME ID：先按主地址查，查不到再按子账户查；再按 ME ID 重读一次，两次结果必须一致；最后检查状态和 KYC 等级。
+- 核验不通过时，返回 `state: identity_refused`、`reason_code: SERVICE_IDENTITY_UNVERIFIED`，`service_identity.reason_code` 给出具体原因：`ME_ID_NOT_BOUND`、`ME_ID_KYC_INSUFFICIENT`、`ME_ID_INACTIVE`、`ME_ID_MISMATCH`、`ME_ID_PAYEE_MISMATCH`、`ME_ID_UNAVAILABLE` 等。这类请求不会进入市场，也不会付款。
+- 查询失败（超时、REST 出错）一律按拒绝处理，不会放行。
+- **已经开始付款的订单不受影响**：状态是 `payment_submitted`、`paid_but_undelivered`、`delivered`，或者已有结算交易哈希时，执行和恢复都不再查身份，保证已付款的订单一定能交付。
+- 状态接口、服务搜索和服务详情都带有 `service_identity` 字段，操作页面显示为“卖方 ME ID”。展示用的结果最多缓存 60 秒；付款前的检查从不使用缓存。
 
 ## 第 2 步：只读预检
 

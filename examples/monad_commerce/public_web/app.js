@@ -131,6 +131,10 @@
       allowance_ok: "1.00 TestUSD allowance independently verified.",
       allowance_sent: "Allowance transaction sent and awaiting on-chain verification; retrying uses the same hash and never sends again.",
       quote_fixed: "Quote fixed. After you buy, only this same order is ever recovered; you are never charged twice.",
+      dt_seller_identity: "Seller ME ID",
+      identity_verified: "Verified · ME ID {me_id} · KYC level {level} · region {region}",
+      identity_unverified: "Not verified · {reason} · new purchases are refused",
+      identity_refused: "The seller's ME ID could not be verified ({reason}), so this purchase was refused. Nothing was paid.",
       query_or_recover: "Query or recover the current order.",
       reconcile_timeout: "The payment is not final yet; click “Recover delivery of the same order” later. It only re-checks the original payment and never charges again.",
       delivered: "Report delivered. Querying the same order again never charges again.",
@@ -321,6 +325,10 @@
       allowance_ok: "1.00 TestUSD allowance 已独立复验。",
       allowance_sent: "allowance 交易已发送，等待链上复验；点击同一交易哈希重试，不会再次发送。",
       quote_fixed: "报价已固定。确认购买后，系统只会恢复同一订单，不会重复扣款。",
+      dt_seller_identity: "卖方 ME ID",
+      identity_verified: "已核验 · ME ID {me_id} · KYC {level} 级 · 地区 {region}",
+      identity_unverified: "未通过核验 · {reason} · 新购买会被拒绝",
+      identity_refused: "无法核验卖方的 ME ID（{reason}），本次购买已拒绝，没有付款。",
       query_or_recover: "请查询／恢复当前订单。",
       reconcile_timeout: "付款仍未完成最终确认；可稍后点击“恢复同一订单交付”，只会复验原付款，不会再次扣款。",
       delivered: "报告已交付。重复查询同一订单不会再次扣款。",
@@ -1279,6 +1287,12 @@
       state.idempotencyKey = state.idempotencyKey || randomId();
       const result = await request("/api/preview", "POST",
         {offering_id: state.selectedOffering, csv_text: csvText, idempotency_key: state.idempotencyKey});
+      const refused = identityRefusal(result);
+      if (refused) {
+        state.previewId = null;
+        setMessage(refused);
+        return result;
+      }
       if (!result || typeof result.preview_id !== "string") throw new Error("preview invalid");
       state.previewId = result.preview_id;
       setMessage(t("quote_fixed"));
@@ -1357,6 +1371,11 @@
       render();
       try {
         const result = await request("/api/execute", "POST", {preview_id: state.previewId});
+        const refused = identityRefusal(result);
+        if (refused) {
+          setMessage(refused);
+          return result;
+        }
         updatePurchase(result);
         setMessage(purchaseProgressMessage(result));
         state.reconcileAttempts = 0;
@@ -1634,6 +1653,25 @@
   const FLOW_NODES = ["owner", "mandate", "agent", "policy", "kms", "chain", "finality", "delivery"];
   const STEP_PHASES = ["wallet", "core_grant", "budget_grant", "allowance"];
 
+  const KYC_LEVELS = ["KYC_LEVEL_NONE", "KYC_LEVEL_ONE", "KYC_LEVEL_TWO", "KYC_LEVEL_THREE", "KYC_LEVEL_FOUR", "KYC_LEVEL_FIVE"];
+
+  // A seller ME ID refusal is returned instead of a quote or an order; nothing was paid.
+  function identityRefusal(result) {
+    if (!result || result.state !== "identity_refused") return null;
+    const identity = result.service_identity || {};
+    return t("identity_refused", {reason: typeof identity.reason_code === "string" ? identity.reason_code : "—"});
+  }
+
+  function sellerIdentityText(identity) {
+    if (!identity || typeof identity !== "object") return null;
+    if (identity.verified === true) {
+      const level = KYC_LEVELS.indexOf(identity.kyc_level);
+      return t("identity_verified", {me_id: identity.me_id || "—", level: level > 0 ? level : "—",
+        region: identity.region_id || "—"});
+    }
+    return t("identity_unverified", {reason: identity.reason_code || "—"});
+  }
+
   function isRefused(purchase) {
     return !!purchase && (purchase.reason_code === "RISK_PROVIDER_DENIED" || purchase.state === "confirmation_required");
   }
@@ -1857,11 +1895,15 @@
       if (!csvText) throw new Error("CSV required");
       const quote = await request("/api/preview", "POST",
         {offering_id: offeringId, csv_text: csvText, idempotency_key: randomId()});
+      if (identityRefusal(quote)) {
+        setMessage(identityRefusal(quote));
+        return quote;
+      }
       if (!quote || typeof quote.preview_id !== "string") throw new Error("preview invalid");
       const result = await request("/api/execute", "POST", {preview_id: quote.preview_id});
       const name = serviceName(offeringId);
-      setMessage(isRefused(result) ? t("try_refused", {name})
-        : t("try_result", {name, state: result && result.state || "—"}));
+      setMessage(identityRefusal(result) || (isRefused(result) ? t("try_refused", {name})
+        : t("try_result", {name, state: result && result.state || "—"})));
       await refreshActivity();
       return result;
     });
@@ -1889,6 +1931,10 @@
       text("token", current.token);
       text("executor", current.executor);
       text("payee", current.payee);
+      const identityText = sellerIdentityText(current.service_identity);
+      const identityRow = $("seller-identity-row");
+      if (identityRow) identityRow.hidden = identityText === null;
+      text("seller-identity", identityText || "—");
       text("balance", field(current, "balance", "token_balance", "token_balance_display"));
       text("phase", state.phase);
       const terms = current.terms || {};
