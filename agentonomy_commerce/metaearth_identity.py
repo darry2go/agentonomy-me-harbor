@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
 import re
+import time
 from urllib.parse import urlencode, urlsplit
 import urllib.error
 import urllib.request
@@ -45,6 +46,11 @@ KYC_LEVELS = ("KYC_LEVEL_NONE", "KYC_LEVEL_ONE", "KYC_LEVEL_TWO", "KYC_LEVEL_THR
 _NOT_FOUND_CODE = 13
 _DID = re.compile(r"^[1-9][0-9]{0,30}$")
 _COMPARED_FIELDS = ("did", "address", "sub_account", "status", "kycLevel", "regionId")
+# The public ME Hub REST node drops connections intermittently. A transient
+# failure is retried a bounded number of times; "not found" and malformed
+# answers are final. Exhausting the retries still refuses.
+_ATTEMPTS = 3
+_BACKOFF_SECONDS = (0.5, 1.0)
 
 Transport = Callable[[str, str, "bytes | None", float], "tuple[int, bytes]"]
 
@@ -155,16 +161,22 @@ class _NotFound(Exception):
     pass
 
 
+class _Transient(Exception):
+    pass
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 class MetaEarthIdentityVerifier:
     def __init__(self, config: MetaEarthIdentityConfig, *, transport: Transport | None = None,
-                 clock: Callable[[], str] | None = None) -> None:
+                 clock: Callable[[], str] | None = None,
+                 sleep: Callable[[float], None] = time.sleep) -> None:
         self.config = config
         self._transport = transport or urllib_transport
         self._clock = clock or _utc_now
+        self._sleep = sleep
 
     def verify(self) -> dict[str, object]:
         config = self.config
@@ -219,10 +231,20 @@ class MetaEarthIdentityVerifier:
 
     def _get_info(self, path: str, params: dict[str, str]) -> dict[str, str]:
         url = f"{self.config.rest_url}{path}?{urlencode(params)}"
+        for attempt in range(_ATTEMPTS):
+            try:
+                return self._get_info_once(url)
+            except _Transient:
+                if attempt + 1 == _ATTEMPTS:
+                    raise _Rejected("ME_ID_UNAVAILABLE") from None
+                self._sleep(_BACKOFF_SECONDS[attempt])
+        raise _Rejected("ME_ID_UNAVAILABLE")
+
+    def _get_info_once(self, url: str) -> dict[str, str]:
         try:
             status, body = self._transport("GET", url, None, float(self.config.timeout))
-        except Exception:  # noqa: BLE001 - transport failure is "cannot verify"
-            raise _Rejected("ME_ID_UNAVAILABLE") from None
+        except Exception:  # noqa: BLE001 - transport failure is "cannot verify yet"
+            raise _Transient() from None
         if not isinstance(body, (bytes, bytearray)) or len(body) > MAX_RESPONSE_BYTES:
             raise _Rejected("ME_ID_UNAVAILABLE")
         try:
@@ -232,7 +254,7 @@ class MetaEarthIdentityVerifier:
         if status == 500 and isinstance(payload, dict) and payload.get("code") == _NOT_FOUND_CODE:
             raise _NotFound()
         if status != 200:
-            raise _Rejected("ME_ID_UNAVAILABLE")
+            raise _Transient()
         info = payload.get("info") if isinstance(payload, dict) else None
         if not isinstance(info, dict):
             raise _Rejected("ME_ID_MALFORMED")

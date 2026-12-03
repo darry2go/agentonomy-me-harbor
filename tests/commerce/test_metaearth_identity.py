@@ -50,7 +50,8 @@ class FakeRest:
 
 def _verify(rest, **config):
     settings = {"payee_evm_address": PAYEE, **config}
-    return MetaEarthIdentityVerifier(MetaEarthIdentityConfig(**settings), transport=rest, clock=lambda: NOW).verify()
+    return MetaEarthIdentityVerifier(MetaEarthIdentityConfig(**settings), transport=rest, clock=lambda: NOW,
+                                     sleep=lambda seconds: None).verify()
 
 
 def test_evm_address_maps_to_the_same_bytes_under_the_me_prefix():
@@ -193,3 +194,50 @@ def test_verify_never_raises_on_unexpected_transport_errors():
         pass
     result = _verify(FakeRest(primary=Boom("x")))
     assert result["verified"] is False and result["reason_code"] == "ME_ID_UNAVAILABLE"
+
+
+class Flaky(FakeRest):
+    """Fails the first ``failures`` calls of every route, then answers."""
+
+    def __init__(self, failures, failure, **routes):
+        super().__init__(**routes)
+        self.failures, self.failure, self.seen = failures, failure, {}
+
+    def __call__(self, method, url, body, timeout):
+        path = urlsplit(url).path
+        self.seen[path] = self.seen.get(path, 0) + 1
+        if self.seen[path] <= self.failures:
+            self.calls.append((method, url, body, timeout))
+            if isinstance(self.failure, Exception):
+                raise self.failure
+            return self.failure
+        return super().__call__(method, url, body, timeout)
+
+
+@pytest.mark.parametrize("failure", [OSError("reset"), (502, b""), (503, b""),
+                                     (500, json.dumps({"code": 2}).encode())])
+def test_transient_failures_are_retried_a_bounded_number_of_times(failure):
+    rest = Flaky(2, failure, primary=_ok(_info()), did_info=_ok(_info()))
+    assert _verify(rest)["verified"] is True
+    always = Flaky(99, failure, primary=_ok(_info()), did_info=_ok(_info()))
+    result = _verify(always)
+    assert result["verified"] is False and result["reason_code"] == "ME_ID_UNAVAILABLE"
+    assert len(always.calls) == 3
+
+
+def test_not_found_and_malformed_answers_are_not_retried():
+    rest = FakeRest()
+    assert _verify(rest)["reason_code"] == "ME_ID_NOT_BOUND"
+    assert len(rest.calls) == 2
+    malformed = FakeRest(primary=(200, b"not json"))
+    _verify(malformed)
+    assert len(malformed.calls) == 1
+
+
+def test_retries_wait_between_attempts():
+    waits = []
+    rest = Flaky(2, OSError("reset"), primary=_ok(_info()), did_info=_ok(_info()))
+    verifier = MetaEarthIdentityVerifier(MetaEarthIdentityConfig(payee_evm_address=PAYEE), transport=rest,
+                                         clock=lambda: NOW, sleep=waits.append)
+    assert verifier.verify()["verified"] is True
+    assert waits == [0.5, 1.0, 0.5, 1.0]  # per request: the lookup and the re-read each retried twice
