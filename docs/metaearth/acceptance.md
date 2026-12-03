@@ -231,3 +231,36 @@ ME ID 核验模块（`86073b2`）只读查询测试网后发现：原收款地�
 | 旧收款地址（relayer） | 0.004000，不变 |
 
 ME ID 核验模块还没接入购买流程（等 Concordium 的 `_identity_guard()` 改动合并后再接），所以这次购买没有经过身份守卫；身份结论是单独查询得到的。
+
+## 2026-12-03 卖方 ME ID 守卫：真实测试网正反向验证
+
+代码：`d1555e0`（守卫接入购买流程）、`86073b2`（ME ID 核验）、本节之后的提交（REST 有限次重试）。守卫在 `me_testnet` 下始终开启。每次报价、首次执行、恢复未付款订单之前，都重新核验收款地址的 ME ID；已经开始付款的订单不再核验。
+
+### 反向：KYC 门槛临时调到 3 级，新购买被拒
+
+私有配置里临时加 `"metaearth_identity": {"min_kyc_level": "KYC_LEVEL_THREE"}`，重启操作页面后由 MCP 智能体购买 CSV 对账服务。
+
+| 项目 | 结果 |
+|---|---|
+| MCP 报价结果 | `state: identity_refused`，`reason_code: SERVICE_IDENTITY_UNVERIFIED` |
+| 身份结论 | `ME_ID_KYC_INSUFFICIENT`：ME ID `2611260361166`，`KYC_LEVEL_TWO` < `KYC_LEVEL_THREE`，2026-12-03 03:37:16 UTC |
+| 操作页面 | “卖方 ME ID：Not verified · ME_ID_KYC_INSUFFICIENT · new purchases are refused” |
+| 链上 | relayer nonce 4 → 4，买方 4.995000 → 4.995000，收款地址余额不变：**没有广播、没有付款** |
+
+测试后恢复原配置（备份 `configuration.json.bak-before-kyc3-test`），门槛回到默认的 `KYC_LEVEL_TWO`。
+
+### 正向：KYC 2 级，购买经过守卫完成
+
+| 项目 | 值 |
+|---|---|
+| 报价 | `preview_858a0dea175b`，0.001 TestUSD |
+| 付款交易 | [`0xeba86c4fb8a26906635f2cfbfa58bc9f890b7feb6d1e00781f9e5e26bc512faa`](https://explorer.mec.me/tx/0xeba86c4fb8a26906635f2cfbfa58bc9f890b7feb6d1e00781f9e5e26bc512faa)，区块 5643699，`status 0x1` |
+| 收据里的 Transfer | owner `0xcc5a…143f` → 收款地址 `0xaea0…2ab9`，`1000` |
+| 过程 | 报价和首次执行前都核验通过；之后 4 次停在 `payment_submitted` 的重试**不再核验身份**（付款已开始），第 5 次 `delivered`，`verified: true`，交易哈希不变 |
+| relayer nonce | 4 → 5 |
+| 买方 TestUSD | 4.995000 → 4.994000 |
+
+### 本次发现的问题
+
+1. **ME REST 节点间歇断开**：`beta-hub-1317` 和 CometBFT 节点在同一台主机上，同样不稳定。正向测试后，页面状态的一次重读失败，卖方短暂显示为 `ME_ID_UNAVAILABLE`。这是按设计拒绝，没有放行。已改为每个 REST 请求在传输失败或非“查不到”的错误时最多尝试 3 次（间隔 0.5 秒、1 秒）。“查不到”和格式错误不重试，重试用尽仍然拒绝。
+2. **操作页面启动预检多次失败**：CometBFT 节点大约 6 次请求只成功 1 次，启动按设计失败。连续 5 次探测成功后再启动就能通过。录制前要先做这一步。
