@@ -264,3 +264,19 @@ ME ID 核验模块还没接入购买流程（等 Concordium 的 `_identity_guard
 
 1. **ME REST 节点间歇断开**：`beta-hub-1317` 和 CometBFT 节点在同一台主机上，同样不稳定。正向测试后，页面状态的一次重读失败，卖方短暂显示为 `ME_ID_UNAVAILABLE`。这是按设计拒绝，没有放行。已改为每个 REST 请求在传输失败或非“查不到”的错误时最多尝试 3 次（间隔 0.5 秒、1 秒）。“查不到”和格式错误不重试，重试用尽仍然拒绝。
 2. **操作页面启动预检多次失败**：CometBFT 节点大约 6 次请求只成功 1 次，启动按设计失败。连续 5 次探测成功后再启动就能通过。录制前要先做这一步。
+
+## 2026-12-03 演示视频录制用的真实运行
+
+视频里的智能体是 Claude Code，只连接 `clink_node` MCP，内置工具全部禁用。画面是这次真实会话的回放，工具调用和回答原样保留，只缩短了等待时间。
+
+| 项目 | 结果 |
+|---|---|
+| 第一次报价（04:5x UTC） | ME REST 节点断开，守卫返回 `identity_refused` / `ME_ID_UNAVAILABLE`，没有付款；节点恢复后重跑 |
+| 购买 | `preview_97cd9aef0b8c` → `purchase_97cd9aef0b8c`，0.001 TestUSD，`delivered` |
+| 付款交易 | [`0xcaffbc726f8224fe4e9aa5bc0db77a92eb4a4f8b298aa03cea84d2858b36d1f5`](https://explorer.mec.me/tx/0xcaffbc726f8224fe4e9aa5bc0db77a92eb4a4f8b298aa03cea84d2858b36d1f5)，区块 5644619，relayer nonce 5；EVM 区块哈希与独立 CometBFT 节点同高度区块哈希一致（`0x54c2631d…5f4d67`） |
+| 报告 | 收入 255.00、支出 40.50、净额 214.50 USD，输出哈希 `0xab0031a3…be9bc` |
+| 再次读取 | `get_clink_purchase` 返回同一订单、同一交易哈希，没有新付款 |
+| 策略外服务 | 现金流预测 `preview_fb0b60e1ae1c`：`confirmation_required` / `RISK_PROVIDER_DENIED`，没有付款 |
+| KYC 门槛临时调到 3 级 | 报价返回 `identity_refused`，`ME_ID_KYC_INSUFFICIENT`（`KYC_LEVEL_TWO` < `KYC_LEVEL_THREE`），没有付款；之后恢复配置 |
+
+签名器 nonce 窗口 5–13，本次用掉 5，还剩 6–13。区块浏览器 explorer.mec.me 会屏蔽自动化浏览器，视频里的结算画面改为直接从 ME 的 EVM RPC 和 CometBFT 节点读取的数据。
