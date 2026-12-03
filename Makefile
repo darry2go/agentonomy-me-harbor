@@ -134,7 +134,7 @@ commerce-mcp:
 	@$(PYTHON) -m examples.commerce.node
 
 test-commerce:
-	PYTHONPATH=. $(PYTHON) -m pytest -q tests/commerce/test_core_bridge.py
+	PYTHONPATH=. $(PYTHON) -m pytest -q tests/commerce/test_core_bridge.py tests/commerce/test_metaearth_identity.py
 	PYTHONPATH=.:apps/marketplace $(PYTHON) -m pytest -q tests/commerce/test_purchase_loop.py
 	PYTHONPATH=.:apps/node:apps/core $(PYTHON) -m pytest -q tests/commerce/test_mcp_contract.py tests/commerce/test_node_transport.py tests/commerce/test_mcp_e2e.py
 
