@@ -125,3 +125,69 @@ KMS 通过临时角色会话使用（12 小时，带只允许这两把密钥的�
 6. OKX 钱包里链 400 的原生币显示为 **HPN**（钱包里已有的网络配置），和 MEC 是同一个原生币，不影响使用。
 
 独立 CometBFT 节点本次一直正常同步，11-26 记录的停摆风险没有复现，但演示前仍要先确认它在同步。
+
+## 2026-12-03 MCP 智能体购买多个服务
+
+AI 智能体通过 MCP（`examples.monad_commerce.public_node`，stdio）在买方已签的预算内购买两个不同价格的服务，并尝试购买一个 Core 策略不允许的服务。整个过程钱包没有弹窗。**不涉及真实资产**：TestUSD 没有任何价值，gas 用测试 MEC。
+
+本记录不包含签过名的授权、原始签名交易、AWS 配置、会话凭证、私有状态目录、CSV 输入或报告正文。
+
+### 运行环境
+
+| 项目 | 值 |
+|---|---|
+| 代码 | 分支 `metaearth-hackathon`，提交 `6095e74`（运行时已加载该提交内容） |
+| 多服务开关 | 私有签名范围 `extra_service_amounts_atomic: [2000, 3000, 5000]`；Core 资源白名单由它推导，两者不一致时启动失败。签名的授权不包含服务地址，所以开启后不需要重新授权 |
+| 网络 | 同 12-01：`me_testnet` / chain 400，独立 CometBFT 节点 `https://beta-hub-26657.explorer-testnet.me` |
+| 地址 | 买方、KMS 执行签名、relayer / payee 均与 12-01 相同 |
+| 目录 | CSV 对账 0.001、月度现金流汇总 0.002、异常审计 0.003、分类洞察 0.005（可付款）；现金流预测 0.008（永远不在 Core 白名单里） |
+
+### 授权过期时被拒绝（02:29 UTC）
+
+12-01 签的授权有效期 24 小时，已经过期。此时 MCP 下单 CSV 对账，Core 返回 `confirmation_required` / `SPENDING_GRANT_REQUIRED`，没有签名也没有广播：relayer nonce 保持 1，买方余额保持 4.999000。之后把旧状态目录改名保留，买方重新授权。
+
+### 重新授权（买方签名）
+
+| 步骤 | 结果 |
+|---|---|
+| 1–3 · 钱包身份、Core 授权、链上预算绑定 | 通过（两次消息签名、一次 EIP-712 签名，无链上交易）；链上预算 `grant_hash` `0xa19e112d7c295f92d498761c5dbb10927281547ac0ae91109152dc6ba075fa98` |
+| 4 · 授权 1.00 TestUSD | approve 交易 [`0xe9ff5269e1205c08f742abc5a6a3ec2fd6b645bc1ef23f9ad2c7cbf2e370bd6d`](https://explorer.mec.me/tx/0xe9ff5269e1205c08f742abc5a6a3ec2fd6b645bc1ef23f9ad2c7cbf2e370bd6d)，status 1，区块 5642865，区块哈希 `0x142d40f7fe2ff4e9ba45368ac235e9c8dfb0dfaf2079ab61f5f7f77cf89ab952`；CometBFT 节点间歇无响应，Core 复验重试几次后通过 |
+
+### MCP 购买与交付
+
+三笔订单都由 MCP 发起，操作页面活动列表标为“智能体 · MCP”。
+
+| 项目 | CSV 对账 | 月度现金流汇总 | 现金流预测 |
+|---|---|---|---|
+| 报价 / 订单 | `preview_0ffcf98dd6b5` / `purchase_0ffcf98dd6b5` | `preview_0206856b5f40` / `purchase_0206856b5f40` | `preview_25fba8abfd35` / `purchase_25fba8abfd35` |
+| 结果 | `delivered` | `payment_submitted`（`PAYMENT_RECONCILIATION_PENDING`）→ 同一报价重试 → `delivered` | `confirmation_required` / `RISK_PROVIDER_DENIED`，未付款 |
+| 付款交易 | [`0xb6f8ad58e195c1be232e92ffa4736eb85b6e0153810531f5f585097b64c673d5`](https://explorer.mec.me/tx/0xb6f8ad58e195c1be232e92ffa4736eb85b6e0153810531f5f585097b64c673d5) | [`0x09fd59eed11a3c0bb4d0e2ff119afd0202ff75a5870cb994740b76ce03c8d82d`](https://explorer.mec.me/tx/0x09fd59eed11a3c0bb4d0e2ff119afd0202ff75a5870cb994740b76ce03c8d82d) | 无 |
+| 区块 / 区块哈希 | 5642932 / `0x50bbd8f8796000f00063031b4c6e0d0e8a6b9effb20d8f525721c5a3d6462386` | 5642940 / `0x9ead3b527292571011952820839fdefc00bd3da8504d84b77b70458c7321c176` | — |
+| 确认边界 | 5642932 / 同上 | 5642944 / `0xc9111d255b10642d29b3566db67bc543ef79a04fa736190689c7e7d74364f425` | — |
+| 结算确认 | `verified: true`，`two_rpc_verified: true`，`finality_kind: me_cometbft` | 同左 | — |
+| 金额 | `1000` = 0.001 TestUSD | `2000` = 0.002 TestUSD | 报价 `8000`，未付 |
+| 回执 | `fund_receipt_reserve_514d821f4194` | `fund_receipt_reserve_60ed990f6200` | — |
+| 输入哈希 | `0x628eadb62668896ed4ca48f86b076fe42bec1f71136deffa72be674d93992aee` | 同左 | 同左 |
+| 输出哈希 | `0x06fa9e7e0c6c994e0ce187e1038fc73e399d3973ba5b454cf75ecbdfc3f12a4a` | `0x3208ec28d577ddfe58a94387c642d23c84a8d923022578d85bfe5b3cc4b08e18` | — |
+| 时间（UTC） | 下单 02:37:45，交付 02:38:43 | 下单 02:38:43，交付 02:39:49 | 02:39:50 |
+
+每个服务由自己的商户实例交付，商户核对的是 Core 为该服务地址签发的回执和该服务自己的报价金额。
+
+### 没有重复扣款
+
+| 项目 | 购买前 | 交付后 |
+|---|---|---|
+| relayer nonce | 1 | 3（两笔付款各一笔交易；被拒订单没有广播） |
+| 买方 TestUSD | 4.999000 | 4.996000 |
+| 买方对执行器的 allowance | 1.000000（新 approve） | 0.997000 |
+| payee TestUSD | 0.001000 | 0.004000 |
+
+现金流汇总第一次执行时付款已上链但还没进入确认边界，按设计停在 `payment_submitted`；智能体按工具说明用同一报价重试，对原交易对账后交付，交易哈希不变。
+
+### 本次发现的问题
+
+1. **授权过期后目录仍显示“可支付”**：已修复（`6095e74`），标签现在要求授权处于 `ready`，授权状态变化时页面自动刷新目录。
+2. **活动列表按 CSV 价格复验所有订单**：0.002 的订单显示为未复验，“已复验支出”少算。已修复（`2e6fb1a`），每笔订单按它所买服务的价格复验和累计。
+3. **公共 MCP 工具描述过时**：写着只有 CSV 服务、报价 0.30 TestUSD。已修复（`9d09f3b`）。
+4. **CometBFT 节点间歇无响应**：TLS 握手被重置，操作页面启动预检因此失败一次（按设计拒绝启动），approve 复验也重试了几次。没有改用同主机节点。录制前要先确认节点可用。
+5. **授权有效期 24 小时、KMS 会话 12 小时**：重新授权、测试和录制要放在同一个时间窗内。
