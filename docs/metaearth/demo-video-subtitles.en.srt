@@ -1,0 +1,219 @@
+1
+00:00:00,300 --> 00:00:04,365
+AI agents can now pay for things.
+
+2
+00:00:04,415 --> 00:00:09,068
+But who decides how much they can spend?
+
+3
+00:00:09,118 --> 00:00:14,359
+And who is the seller on the other side?
+
+4
+00:00:14,409 --> 00:00:19,650
+This is Agentonomy, accountable agent commerce on ME Network.
+
+5
+00:00:20,300 --> 00:00:25,150
+Giving an agent a private key, or an unlimited token allowance,
+
+6
+00:00:25,200 --> 00:00:26,486
+is not safe.
+
+7
+00:00:26,536 --> 00:00:31,832
+A chat message that says "yes, buy it" is not a signature.
+
+8
+00:00:31,882 --> 00:00:33,614
+Agentonomy fixes three things.
+
+9
+00:00:33,664 --> 00:00:37,623
+The owner signs a budget with their own wallet.
+
+10
+00:00:37,673 --> 00:00:42,968
+Every payment is checked against that budget, on chain and off chain.
+
+11
+00:00:43,018 --> 00:00:48,314
+And the seller must hold a verified ME ID before the agent
+
+12
+00:00:48,364 --> 00:00:49,650
+may pay them.
+
+13
+00:00:50,300 --> 00:00:55,074
+First, the owner connects their wallet and signs a budget: one TestUSD
+
+14
+00:00:55,124 --> 00:00:58,693
+in total, at most zero point five per payment,
+
+15
+00:00:58,743 --> 00:01:00,301
+valid for one day.
+
+16
+00:01:00,351 --> 00:01:04,723
+The same budget is bound to the executor contract on ME,
+
+17
+00:01:04,773 --> 00:01:09,146
+and the owner approves a finite allowance, only for that contract.
+
+18
+00:01:09,196 --> 00:01:11,960
+The agent never gets the owner's key,
+
+19
+00:01:12,010 --> 00:01:15,177
+and the execution key stays in AWS KMS.
+
+20
+00:01:15,227 --> 00:01:16,785
+Here is the seller.
+
+21
+00:01:16,835 --> 00:01:21,207
+Its payee address is the primary address of an ME ID.
+
+22
+00:01:21,257 --> 00:01:26,032
+We read it live from ME's identity modules: active, KYC level two.
+
+23
+00:01:26,082 --> 00:01:29,650
+If that check fails, no new purchase can start.
+
+24
+00:01:30,300 --> 00:01:34,870
+Now the agent works on its own.
+
+25
+00:01:34,920 --> 00:01:41,470
+It finds the reconciliation service and asks for a quote.
+
+26
+00:01:41,520 --> 00:01:48,730
+The quote is frozen: price, token, network, and the verified seller.
+
+27
+00:01:48,780 --> 00:01:54,670
+The price is zero point zero zero one TestUSD,
+
+28
+00:01:54,720 --> 00:01:59,950
+inside my budget, so the agent buys it.
+
+29
+00:02:00,000 --> 00:02:03,250
+No wallet popup this time.
+
+30
+00:02:03,300 --> 00:02:07,210
+My signature already set the limits.
+
+31
+00:02:07,260 --> 00:02:15,130
+Core reserves the budget, the KMS signer signs only inside its fixed
+
+32
+00:02:15,180 --> 00:02:21,730
+scope, and the executor contract pays the seller on ME.
+
+33
+00:02:21,780 --> 00:02:29,650
+The service then delivers the report, with a hash of its output.
+
+34
+00:02:30,300 --> 00:02:34,236
+Here is the payment on the ME explorer.
+
+35
+00:02:34,286 --> 00:02:39,718
+The token moves straight from my wallet to the verified seller.
+
+36
+00:02:39,768 --> 00:02:42,708
+Agentonomy does not hold the money.
+
+37
+00:02:42,758 --> 00:02:48,687
+A payment only counts after the EVM receipt matches an independent ME
+
+38
+00:02:48,737 --> 00:02:51,677
+CometBFT node: same block, same result.
+
+39
+00:02:51,727 --> 00:02:56,162
+If the node cannot confirm it, the order waits.
+
+40
+00:02:56,212 --> 00:02:59,650
+It never turns into a fake success.
+
+41
+00:03:00,300 --> 00:03:07,650
+Now I ask for a service my policy does not allow.
+
+42
+00:03:07,700 --> 00:03:12,359
+Core refuses it before anything is signed.
+
+43
+00:03:12,409 --> 00:03:15,050
+No transaction, no charge.
+
+44
+00:03:15,100 --> 00:03:17,741
+Finally, the seller side.
+
+45
+00:03:17,791 --> 00:03:25,141
+For this test I raised the required KYC level to three.
+
+46
+00:03:25,191 --> 00:03:29,850
+The seller's ME ID is level two,
+
+47
+00:03:29,900 --> 00:03:37,250
+so every new purchase is refused, before any quote is accepted.
+
+48
+00:03:37,300 --> 00:03:44,650
+The agent cannot pay a seller that ME cannot vouch for.
+
+49
+00:03:45,300 --> 00:03:51,010
+If I ask again, or the agent retries,
+
+50
+00:03:51,060 --> 00:03:54,610
+it reads the same order.
+
+51
+00:03:54,660 --> 00:03:59,650
+A paid purchase is never paid again.
+
+52
+00:04:00,300 --> 00:04:04,450
+Owner-signed budgets, ME settlement with independent finality,
+
+53
+00:04:04,500 --> 00:04:08,050
+and sellers verified by ME ID.
+
+54
+00:04:08,100 --> 00:04:12,850
+The code and the testnet evidence are public.
+
+55
+00:04:12,900 --> 00:04:14,650
+Thanks for watching.
