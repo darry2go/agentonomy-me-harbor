@@ -166,3 +166,23 @@ def test_catalogue_is_refreshed_when_the_authorization_becomes_ready():
       "  const cards = nodes['catalog-list'].children.map(describe);")
     completed = subprocess.run(["node", "-e", program, str(UI_SOURCE), ""], check=True, capture_output=True, text=True)
     assert json.loads(completed.stdout) == {"before": ["outside", "outside"], "after": ["within", "outside"]}
+
+
+def test_activity_verifies_each_order_at_its_own_service_price():
+    settled = ("{transaction_hash: '0x' + h.repeat(32), status: 'verified', verified: true, chain_id: 400,"
+               " receipt_status: 1, two_rpc_verified: true, amount_atomic: a, token: TOKEN}")
+    program = PROGRAM.replace("'flow-agent', 'flow-kms'];", "'flow-agent', 'flow-kms', 'metric-spent'];")
+    program = program.replace("let activities = [];",
+      f"const paid = (id, offering, a, h) => ({{purchase_id: id, channel: 'mcp', recorded_at: '2026-12-03T02:39:00Z',"
+      f" purchase: {{purchase_id: id, offering_id: offering, state: 'delivered', settlement: {settled}}}}});\n"
+      "let activities = [paid('o2', 'anomaly-audit-v1', '3000', 'bb'), paid('o1', 'csv-reconciliation-v1', '1000', 'aa'),"
+      " paid('o3', 'anomaly-audit-v1', '1000', 'cc')];")
+    program = program.replace("  const cards = nodes['catalog-list'].children.map(describe);",
+      "  const rows = nodes['activity-list'].children.map(r => (r.children.find(c => c.className === 'activity-payment') || {}).textContent);\n"
+      "  process.stdout.write(JSON.stringify({rows, spent: nodes['metric-spent'].textContent})); return;\n"
+      "  const cards = nodes['catalog-list'].children.map(describe);")
+    completed = subprocess.run(["node", "-e", program, str(UI_SOURCE), ""], check=True, capture_output=True, text=True)
+    result = json.loads(completed.stdout)
+    assert "0.003 TestUSD" in result["rows"][0] and "0.001 TestUSD" in result["rows"][1]
+    assert result["rows"][2] == "—", "an order settled at another service's price is not verified"
+    assert result["spent"] == "0.004 TestUSD"

@@ -1534,10 +1534,15 @@
   const ACTIVITY_REFRESH_MS = 10000;
   let activityLoading = false;
 
+  function purchaseOfferingId(purchase) {
+    return purchase && typeof purchase.offering_id === "string" ? purchase.offering_id : MANDATED_OFFERING_ID;
+  }
+
   function activityPayment(purchase) {
     const settlement = purchase && purchase.settlement;
-    const verified = verifiedPurchaseSettlement(settlement);
-    if (verified) return {text: t("activity_verified", {price: priceLabel()}), hash: verified.transaction_hash};
+    const offeringId = purchaseOfferingId(purchase);
+    const verified = verifiedPurchaseSettlement(settlement, offeringId);
+    if (verified) return {text: t("activity_verified", {price: priceLabel(offeringId)}), hash: verified.transaction_hash};
     const pending = settlement && typeof settlement === "object" && settlement.status === "pending"
       && settlement.verified === false && RECONCILE_STATES.includes(purchase.state)
       ? hash(settlement.transaction_hash) : null;
@@ -1690,12 +1695,18 @@
     return fraction ? `${whole}.${fraction}` : whole;
   }
 
+  // Each order counts at the price of the service it bought, and only when
+  // its settlement was verified at exactly that price.
   function verifiedSpend() {
-    const price = servicePriceAtomic();
-    if (!price) return null;
-    const count = state.activities.filter((entry) => entry.purchase
-      && verifiedPurchaseSettlement(entry.purchase.settlement)).length;
-    return `${formatAtomic(BigInt(price) * BigInt(count))} TestUSD`;
+    let total = 0n;
+    for (const entry of state.activities) {
+      const offeringId = purchaseOfferingId(entry.purchase);
+      if (!entry.purchase || !verifiedPurchaseSettlement(entry.purchase.settlement, offeringId)) continue;
+      const price = servicePriceAtomic(offeringId);
+      if (!price) return null;
+      total += BigInt(price);
+    }
+    return `${formatAtomic(total)} TestUSD`;
   }
 
   function timeLeft(value) {
