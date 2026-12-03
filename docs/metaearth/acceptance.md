@@ -191,3 +191,43 @@ AI 智能体通过 MCP（`examples.monad_commerce.public_node`，stdio）在买�
 3. **公共 MCP 工具描述过时**：写着只有 CSV 服务、报价 0.30 TestUSD。已修复（`9d09f3b`）。
 4. **CometBFT 节点间歇无响应**：TLS 握手被重置，操作页面启动预检因此失败一次（按设计拒绝启动），approve 复验也重试了几次。没有改用同主机节点。录制前要先确认节点可用。
 5. **授权有效期 24 小时、KMS 会话 12 小时**：重新授权、测试和录制要放在同一个时间窗内。
+
+## 2026-12-03 收款地址换成已通过 ME ID 核验的钱包
+
+### 为什么换
+
+ME ID 核验模块（`86073b2`）只读查询测试网后发现：原收款地址 `0xBdCb39Ac5Ff83485cb35160F0DdAA0b7446Ee009` 没有绑定任何 ME ID（`ME_ID_NOT_BOUND`），它同时还是 gas relayer。改用已有 ME ID 的测试钱包作为收款地址，relayer 保持不变。
+
+| 项目 | 值 |
+|---|---|
+| 新收款地址 | `0xaea0b8fe6db86df1efc16cf249340c1c37732ab9` = `me146st3lndhpklrm7pdneyjdqvrsmhx24egwmavj` |
+| ME ID 核验 | `verified: true`，ME ID `2611260361166`，主地址绑定，`DID_STATUS_ACTIVE`，`KYC_LEVEL_TWO`，地区 `me_earth` |
+| relayer | `0xBdCb39Ac5Ff83485cb35160F0DdAA0b7446Ee009`（不变，和收款地址分开） |
+
+这个钱包在 11-26 可行性验证时是 `KYC_LEVEL_ONE`，现在是 `KYC_LEVEL_TWO`，与“进阶认证 = 2 级”的推测一致。它也持有绝大部分自部署的 TestUSD（测试代币，不是官方稳定币）。
+
+### 重新授权
+
+收款地址写在链上 `SpendGrant` 里，所以换地址必须由 owner 重新签名。私有配置和 KMS 签名范围里的收款地址同时修改，旧运行状态整体移走保留；只读预检 `deployed_configuration_verified`，EVM 和 CometBFT 在高度 5643197 的区块哈希一致。
+
+| 项目 | 值 |
+|---|---|
+| Core 授权 | `active`，2026-12-03 03:04:12 至 2026-12-04 03:05:12 UTC |
+| 链上 grant ID | `0x0768897a3f26a891e1fbf5b652a1e4a86fc316af1f26c697e3b6aac90fa74d5a` |
+| grant 哈希 | `0x128f6e2a019161cf9fdb320ab9a4f205bd25a0b3d77a046816175549cf3ead00` |
+| allowance 交易 | [`0x0b591d65…c249`](https://explorer.mec.me/tx/0x0b591d65fcd10674107a19370beca1110a243b4a03a5c7641401aace0552c249) |
+
+### MCP 购买一次，钱到新地址
+
+| 项目 | 值 |
+|---|---|
+| 服务 | `csv-reconciliation-v1`，0.001 TestUSD，报价 `preview_aeef8f70a908` |
+| 付款交易 | [`0x17c6662e04ae5952a91fb698a5c0cec1a894802977bf5bf6a0574870183d6ebb`](https://explorer.mec.me/tx/0x17c6662e04ae5952a91fb698a5c0cec1a894802977bf5bf6a0574870183d6ebb)，区块 5643302，`status 0x1` |
+| 收据里的 Transfer | owner `0xcc5a…143f` → 新收款地址 `0xaea0…2ab9`，`1000` |
+| 过程 | 第一次执行停在 `payment_submitted`（还没进确认边界），同一报价重试后 `delivered`，`verified: true`，交易哈希不变 |
+| relayer nonce | 3 → 4 |
+| 买方 TestUSD | 4.996000 → 4.995000 |
+| 新收款地址 TestUSD | 增加 0.001000 |
+| 旧收款地址（relayer） | 0.004000，不变 |
+
+ME ID 核验模块还没接入购买流程（等 Concordium 的 `_identity_guard()` 改动合并后再接），所以这次购买没有经过身份守卫；身份结论是单独查询得到的。
